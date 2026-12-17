@@ -45,8 +45,6 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false)
   const [issuedPassword, setIssuedPassword] = useState<string | null>(null)
   const generation = useRef(0)
-  const clubRef = useRef(club)
-  clubRef.current = club
 
   const remember = useCallback(async (next: ClubRecord, seen: number) => {
     if (seen !== generation.current) return
@@ -249,7 +247,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const photoFor = useCallback((name: string) => clubRef.current?.avatars?.[avatarKey(name)], [])
+  const photoFor = useCallback((name: string) => club?.avatars?.[avatarKey(name)], [club])
 
   const value = useMemo<ClubContextValue>(() => ({
     status,

@@ -87,7 +87,7 @@ export function Door() {
               style={styles.input}
               testID="club-name"
             />
-            <Text style={styles.note}>We'll generate a six-digit password for your club.</Text>
+            <Text style={styles.note}>A six-digit password is generated for your club.</Text>
           </>
         ) : (
           <>

@@ -45,9 +45,11 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false)
   const [issuedPassword, setIssuedPassword] = useState<string | null>(null)
   const generation = useRef(0)
+  const revision = useRef(0)
 
   const remember = useCallback(async (next: ClubRecord, seen: number) => {
     if (seen !== generation.current) return
+    revision.current += 1
     setClub(next)
     setOffline(false)
     setStatus('ready')
@@ -57,6 +59,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancel = false
     const seen = generation.current
+    const rev = revision.current
     async function boot() {
       const [token, issued, cachedRaw] = await Promise.all([
         readSecret(storageKeys.token),
@@ -84,9 +87,10 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           setStatus('signed-out')
           return
         }
+        if (rev !== revision.current) return
         await remember(result.club, seen)
       } catch (error) {
-        if (cancel || seen !== generation.current) return
+        if (cancel || seen !== generation.current || rev !== revision.current) return
         if (error instanceof ClubOfflineError && cached) {
           setOffline(true)
           setStatus('ready')
@@ -163,12 +167,13 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     const token = await readSecret(storageKeys.token)
     if (!token) return
     const seen = generation.current
+    const rev = ++revision.current
     try {
       const result = await postClub<ClubResponse>({ op: 'refresh', token })
-      if (seen !== generation.current || !result.ok) return
+      if (seen !== generation.current || rev !== revision.current || !result.ok) return
       await remember(result.club, seen)
     } catch (error) {
-      if (error instanceof ClubOfflineError && seen === generation.current) setOffline(true)
+      if (error instanceof ClubOfflineError && seen === generation.current && rev === revision.current) setOffline(true)
     }
   }, [remember])
 

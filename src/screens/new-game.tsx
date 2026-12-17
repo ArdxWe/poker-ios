@@ -1,7 +1,7 @@
 import { PrimaryButton, QuietButton, tapLight } from '@/components/buttons'
 import { PlayerFace } from '@/components/player-face'
 import { useClub } from '@/club-context'
-import { chipsLeft, formatAmount, formatSigned, newId, playerNet, recordGame, standings, summarize, wholeNumber, type Player, type Session } from '@/domain/ledger'
+import { chipsLeft, formatAmount, formatSigned, newId, playerNet, recordGame, savedPlayers, summarize, wholeNumber, type Player, type Session } from '@/domain/ledger'
 import { pickAvatar } from '@/photos'
 import { colors, toneColor } from '@/theme'
 import { router } from 'expo-router'
@@ -10,7 +10,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 export function NewGame() {
   const { club, saveGame, saveAvatar, photoFor } = useClub()
-  const roster = useMemo(() => standings(club?.games ?? []).map((row) => row.name), [club])
+  const roster = useMemo(() => savedPlayers(club?.games ?? []).map((row) => row.name), [club])
   const [session, setSession] = useState<Session>({ oneBuyIn: 200, players: [] })
   const [buyInText, setBuyInText] = useState('200')
   const [draftName, setDraftName] = useState('')
@@ -107,14 +107,17 @@ export function NewGame() {
           testID="buy-in"
         />
         {available.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.savedRow}>
-            {available.map((name) => (
-              <Pressable key={name.toLocaleLowerCase()} style={styles.saved} onPress={() => seat(name, photoFor(name) ?? null)}>
-                <PlayerFace name={name} src={photoFor(name)} size={28} />
-                <Text style={styles.savedName}>{name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <View style={styles.savedBlock}>
+            <Text style={styles.savedLabel}>Saved players</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.savedRow}>
+              {available.map((name) => (
+                <Pressable key={name.toLocaleLowerCase()} style={styles.saved} onPress={() => seat(name, photoFor(name) ?? null)}>
+                  <PlayerFace name={name} src={photoFor(name)} size={28} />
+                  <Text style={styles.savedName}>{name}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
         ) : null}
         <View style={styles.addRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Player photo" onPress={() => void choosePhoto(setDraftAvatar)}>
@@ -293,6 +296,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  savedBlock: {
+    gap: 8,
+  },
+  savedLabel: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '600',
   },
   savedRow: {
     gap: 8,

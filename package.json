@@ -46,7 +46,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/domain/ledger.test.ts src/links.test.ts src/password.test.ts"
+    "test": "node --experimental-strip-types --test src/domain/ledger.test.ts src/links.test.ts src/password.test.ts src/domain/players.test.ts"
   },
   "private": true
 }

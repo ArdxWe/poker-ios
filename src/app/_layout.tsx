@@ -23,6 +23,7 @@ export default function RootLayout() {
         <Stack.Screen name="door" options={{ title: 'Poker Club', headerBackVisible: false }} />
         <Stack.Screen name="password" options={{ title: 'Club password', headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="club" options={{ headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen name="saved-players" options={{ title: 'Saved players' }} />
         <Stack.Screen name="game/new" options={{ title: 'New game' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
         <Stack.Screen name="share/[kind]/[id]" options={{ title: 'Shared' }} />

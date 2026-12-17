@@ -7,7 +7,7 @@ import { presentShare } from '@/share-sheet'
 import { colors, toneColor } from '@/theme'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 export function ClubHome() {
   const { club, offline, refresh, signOut, deleteGame, shareClub, shareGame, photoFor } = useClub()
@@ -58,6 +58,15 @@ export function ClubHome() {
       {offline ? <Text style={styles.note}>Could not reach the server. Showing the last saved games.</Text> : null}
       {notice ? <Text style={styles.note}>{notice}</Text> : null}
       <PrimaryButton label="New game" testID="new-game" onPress={() => router.push('/game/new')} />
+      <Pressable
+        accessibilityRole="button"
+        testID="saved-players"
+        onPress={() => router.push('/saved-players')}
+        style={styles.directory}
+      >
+        <Text style={styles.directoryTitle}>Saved players</Text>
+        <Text style={styles.directoryCount}>{ranks.length === 0 ? 'None yet' : String(ranks.length)}</Text>
+      </Pressable>
       <View style={styles.tools}>
         <QuietButton label="Share" onPress={() => void share(shareClub())} />
         <QuietButton
@@ -124,6 +133,24 @@ const styles = StyleSheet.create({
   tools: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+  },
+  directory: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  directoryTitle: {
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  directoryCount: {
+    color: colors.felt,
+    fontWeight: '700',
   },
   empty: {
     backgroundColor: colors.card,

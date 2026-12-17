@@ -3,14 +3,18 @@ import { useClub } from '@/club-context'
 import { formatSigned, playerGames, savedPlayers } from '@/domain/ledger'
 import { formatPlayedAt } from '@/format'
 import { colors, toneColor } from '@/theme'
-import { router } from 'expo-router'
-import { useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 export function SavedPlayers() {
-  const { club, photoFor } = useClub()
+  const { club, refresh, photoFor } = useClub()
   const [openName, setOpenName] = useState<string | null>(null)
   const players = savedPlayers(club?.games ?? [])
+
+  useFocusEffect(useCallback(() => {
+    void refresh()
+  }, [refresh]))
 
   if (!club) {
     return (

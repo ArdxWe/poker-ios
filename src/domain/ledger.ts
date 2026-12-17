@@ -162,10 +162,12 @@ export function savedPlayers(games: readonly Game[]): Standing[] {
 }
 
 export function playerGames(name: string, games: readonly Game[]): PlayerGame[] {
-  const key = name.trim().toLocaleLowerCase()
+  const key = nameKey(name)
   if (!key) return []
   return games.flatMap((game) => {
-    const player = game.players.find((item) => item.name.trim().toLocaleLowerCase() === key)
-    return player ? [{ id: game.id, title: game.title, playedAt: game.playedAt, net: player.net }] : []
+    const matches = game.players.filter((item) => nameKey(item.name) === key)
+    if (matches.length === 0) return []
+    const net = matches.reduce((sum, item) => sum + item.net, 0)
+    return [{ id: game.id, title: game.title, playedAt: game.playedAt, net }]
   }).sort((left, right) => right.playedAt.localeCompare(left.playedAt))
 }

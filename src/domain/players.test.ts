@@ -38,3 +38,21 @@ test('a saved player lists their games newest first', () => {
   ])
   assert.deepEqual(playerGames(' ', [friday]), [])
 })
+
+test('a saved player sums duplicate rows within the same game', () => {
+  const duplicated: Game = {
+    id: 'g3',
+    title: 'Sunday',
+    playedAt: '2026-12-09T12:00:00.000Z',
+    oneBuyIn: 200,
+    players: [
+      { name: 'Alice', buyIns: 1, left: 300, net: 100 },
+      { name: ' alice ', buyIns: 2, left: 250, net: -150 },
+      { name: 'Bob', buyIns: 1, left: 250, net: 50 },
+    ],
+  }
+  assert.deepEqual(playerGames('Alice', [duplicated]), [
+    { id: 'g3', title: 'Sunday', playedAt: duplicated.playedAt, net: -50 },
+  ])
+  assert.equal(savedPlayers([duplicated]).find((player) => player.name === 'Alice')?.net, -50)
+})

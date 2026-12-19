@@ -1,22 +1,55 @@
 import SwiftUI
 
 enum Theme {
-    static let felt = Color(red: 48 / 255, green: 87 / 255, blue: 134 / 255)
-    static let feltDeep = Color(red: 32 / 255, green: 59 / 255, blue: 96 / 255)
-    static let feltSoft = Color(red: 232 / 255, green: 238 / 255, blue: 247 / 255)
-    static let paper = Color(red: 232 / 255, green: 222 / 255, blue: 206 / 255)
-    static let card = Color(red: 245 / 255, green: 236 / 255, blue: 220 / 255)
-    static let field = Color(red: 255 / 255, green: 246 / 255, blue: 231 / 255)
-    static let ink = Color(red: 35 / 255, green: 44 / 255, blue: 59 / 255)
-    static let muted = Color(red: 86 / 255, green: 98 / 255, blue: 115 / 255)
-    static let line = Color(red: 216 / 255, green: 201 / 255, blue: 180 / 255)
-    static let danger = Color(red: 180 / 255, green: 35 / 255, blue: 24 / 255)
-    static let gain = Color(red: 180 / 255, green: 35 / 255, blue: 24 / 255)
-    static let loss = Color(red: 21 / 255, green: 122 / 255, blue: 69 / 255)
-    static let white = Color(red: 255 / 255, green: 253 / 255, blue: 248 / 255)
+    static let navy = Color(hex: 0x182B45)
+    static let sand = Color(hex: 0xFFEAD4)
+    static let gold = Color(hex: 0xFFD992)
+    static let ivory = Color(hex: 0xFFF6E4)
+    static let mistTop = Color(hex: 0x668199)
+    static let mistMid = Color(hex: 0x536E86)
+    static let mist = Color(hex: 0x435D75)
+    static let surface = Color(hex: 0x476178)
+    static let surfaceHigh = Color(hex: 0x4A647C)
+    static let ink = ivory
+    static let muted = Color(hex: 0xF0F5FA)
+    static let line = Color(hex: 0xB3C6D7)
+    static let danger = Color(hex: 0xFFC8BE)
+    static let gain = Color(hex: 0xFFC8BE)
+    static let loss = Color(hex: 0xB5F5D6)
+    static let field = Color.white.opacity(0.09)
+    static let card = surface
+    static let white = Color.white
+    static let window = Color(hex: 0x192D46)
+
+    static var backdrop: LinearGradient {
+        LinearGradient(colors: [mistTop, mistMid, mist], startPoint: .top, endPoint: .bottom)
+    }
 
     static func tone(_ value: Int?) -> Color {
         guard let value, value != 0 else { return muted }
         return value > 0 ? gain : loss
+    }
+
+    static func display(_ size: CGFloat) -> Font {
+        .custom("CormorantGaramond-LightItalic", size: size)
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}
+
+extension View {
+    func clubScreen() -> some View {
+        self
+            .background(Theme.backdrop.ignoresSafeArea())
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }

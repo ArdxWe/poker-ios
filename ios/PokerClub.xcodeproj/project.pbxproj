@@ -26,6 +26,8 @@
 		A1000000000000000000003D /* SharedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003C /* SharedView.swift */; };
 		A10000000000000000000044 /* SavedPlayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* SavedPlayersView.swift */; };
 		A10000000000000000000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Assets.xcassets */; };
+		A10000000000000000000046 /* Cormorant-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000045 /* Cormorant-Italic.ttf */; };
+		A10000000000000000000048 /* CormorantGaramond-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000047 /* CormorantGaramond-OFL.txt */; };
 		A1000000000000000000003F /* LedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003E /* LedgerTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -64,6 +66,8 @@
 		A10000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1000000000000000000003E /* LedgerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000045 /* Cormorant-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Cormorant-Italic.ttf"; sourceTree = "<group>"; };
+		A10000000000000000000047 /* CormorantGaramond-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Fonts/CormorantGaramond-OFL.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,6 +117,8 @@
 				A1000000000000000000003C /* SharedView.swift */,
 				A10000000000000000000043 /* SavedPlayersView.swift */,
 				A10000000000000000000015 /* Assets.xcassets */,
+				A10000000000000000000045 /* Cormorant-Italic.ttf */,
+				A10000000000000000000047 /* CormorantGaramond-OFL.txt */,
 				A10000000000000000000017 /* Info.plist */,
 			);
 			path = PokerClub;
@@ -196,6 +202,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000016 /* Assets.xcassets in Resources */,
+				A10000000000000000000046 /* Cormorant-Italic.ttf in Resources */,
+				A10000000000000000000048 /* CormorantGaramond-OFL.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -17,9 +17,9 @@ struct SharedView: View {
                     Text(note)
                         .foregroundStyle(Theme.muted)
                     if status == "offline" {
-                        QuietButton(label: "Try again") { attempt += 1 }
+                        SecondaryButton(label: "Try again", height: 52, radius: 22) { attempt += 1 }
                     }
-                    QuietButton(label: "Open club") { store.shareRoute = nil }
+                    SecondaryButton(label: "Open club", height: 52, radius: 22) { store.shareRoute = nil }
                 } else {
                     if let clubName {
                         Text(clubName)
@@ -28,25 +28,22 @@ struct SharedView: View {
                     }
                     if let shown = shownGame {
                         if openId != nil {
-                            QuietButton(label: "Back") { openId = nil }
+                            SecondaryButton(label: "Back", height: 52, radius: 22) { openId = nil }
                         }
                         HandTable(game: shown, photoFor: photo)
                     } else if status == "club" {
                         clubShare
                     }
-                    QuietButton(label: "Open club") { store.shareRoute = nil }
+                    SecondaryButton(label: "Open club", height: 52, radius: 22) { store.shareRoute = nil }
                 }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("Shared")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task(id: ShareLoad(route: store.shareRoute, attempt: attempt)) {
             openId = nil
             game = nil
@@ -75,8 +72,8 @@ struct SharedView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Ranking")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.sand)
                 ForEach(Ledger.standings(games), id: \.name) { row in
                     HStack(spacing: 12) {
                         PlayerFace(name: row.name, src: photo(row.name))
@@ -92,15 +89,15 @@ struct SharedView: View {
             }
             .modifier(CardBackground())
             VStack(alignment: .leading, spacing: 12) {
-                Text("Game history")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                Text("History")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.sand)
                 ForEach(games) { item in
                     Button(item.title.isEmpty ? Ledger.formatPlayedAt(item.playedAt) : item.title) {
                         openId = item.id
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.felt)
+                    .foregroundStyle(Theme.sand)
                 }
             }
             .modifier(CardBackground())

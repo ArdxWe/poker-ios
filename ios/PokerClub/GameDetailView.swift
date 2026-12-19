@@ -15,17 +15,19 @@ struct GameDetailView: View {
                     if !notice.isEmpty {
                         Text(notice).foregroundStyle(Theme.muted)
                     }
-                    QuietButton(label: "Share") {
-                        Task {
-                            guard let url = await store.shareGame(game.id) else {
-                                notice = "Could not create a share link."
-                                return
+                    HStack(spacing: 10) {
+                        SecondaryButton(label: "Share", height: 52, radius: 22) {
+                            Task {
+                                guard let url = await store.shareGame(game.id) else {
+                                    notice = "Could not create a share link."
+                                    return
+                                }
+                                SharePresenter.present(url)
+                                notice = "Link copied."
                             }
-                            SharePresenter.present(url)
-                            notice = "Link copied."
                         }
+                        SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                     }
-                    QuietButton(label: "Remove", destructive: true) { confirmRemove = true }
                 } else {
                     Text("This game is not in the club.")
                         .foregroundStyle(Theme.muted)
@@ -35,12 +37,9 @@ struct GameDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("Game")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .alert("Remove game", isPresented: $confirmRemove) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {

@@ -26,7 +26,7 @@ struct SavedPlayersView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(28)
                     .background(Theme.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
                     .padding(20)
                 }
             } else {
@@ -44,12 +44,9 @@ struct SavedPlayersView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("Saved players")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task { await store.refresh() }
     }
 
@@ -88,7 +85,7 @@ struct SavedPlayersView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(game.title.isEmpty ? Ledger.formatPlayedAt(game.playedAt) : game.title)
                                     .font(.system(size: 16, weight: .semibold))
-                                    .foregroundStyle(Theme.felt)
+                                    .foregroundStyle(Theme.sand)
                                 if !game.title.isEmpty {
                                     Text(Ledger.formatPlayedAt(game.playedAt))
                                         .font(.system(size: 13))
@@ -101,13 +98,13 @@ struct SavedPlayersView: View {
                                 .foregroundStyle(Theme.tone(game.net))
                         }
                         .padding(.top, 10)
-                        .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+                        .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
                     }
                 }
             }
         }
         .padding(14)
         .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
     }
 }

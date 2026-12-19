@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 enum ClubStatus {
     case booting
@@ -42,6 +43,7 @@ final class ClubStore: ObservableObject {
             generation += 1
             mocked = true
             club = MockClub.record
+            club?.avatars = Avatar.readMap(club?.avatars)
             offline = false
             issuedPassword = nil
             status = .ready
@@ -198,6 +200,13 @@ final class ClubStore: ObservableObject {
     }
 
     func saveAvatar(name: String, image: String) async -> Bool {
+        if mocked {
+            guard Avatar.isImage(image) else { return false }
+            var next = club?.avatars ?? [:]
+            next[Avatar.key(name)] = image
+            club?.avatars = next
+            return true
+        }
         guard let token = sessionToken else { return false }
         let seen = generation
         do {
@@ -233,7 +242,10 @@ final class ClubStore: ObservableObject {
     }
 
     func photoFor(_ name: String) -> String? {
-        club?.avatars?[Avatar.key(name)]
+        guard let avatars = club?.avatars else { return nil }
+        let key = Avatar.key(name)
+        if let image = avatars[key] { return image }
+        return avatars.first { Avatar.key($0.key) == key }?.value
     }
 
     func handle(_ url: URL) {
@@ -255,10 +267,12 @@ final class ClubStore: ObservableObject {
             sequence += 1
             applied = sequence
         }
-        club = next
+        var stored = next
+        stored.avatars = Avatar.readMap(next.avatars)
+        club = stored
         offline = false
         status = .ready
-        if let data = try? JSONEncoder().encode(next), let raw = String(data: data, encoding: .utf8) {
+        if let data = try? JSONEncoder().encode(stored), let raw = String(data: data, encoding: .utf8) {
             KeychainStore.writeClubCache(raw)
         }
     }
@@ -313,7 +327,35 @@ enum MockClub {
                 ]
             ),
         ],
-        avatars: nil
+        avatars: [
+            "wei": portrait(skin: (0.93, 0.76, 0.62), hair: (0.18, 0.12, 0.10), shirt: (0.72, 0.28, 0.24)),
+            "lin": portrait(skin: (0.86, 0.68, 0.54), hair: (0.12, 0.10, 0.09), shirt: (0.22, 0.42, 0.62)),
+            "hao": portrait(skin: (0.78, 0.58, 0.44), hair: (0.28, 0.18, 0.12), shirt: (0.24, 0.48, 0.36)),
+            "mei": portrait(skin: (0.95, 0.80, 0.68), hair: (0.42, 0.22, 0.16), shirt: (0.62, 0.32, 0.48)),
+            "jun": portrait(skin: (0.70, 0.50, 0.38), hair: (0.08, 0.08, 0.08), shirt: (0.78, 0.58, 0.22)),
+        ]
     )
+
+    private static func portrait(skin: (CGFloat, CGFloat, CGFloat), hair: (CGFloat, CGFloat, CGFloat), shirt: (CGFloat, CGFloat, CGFloat)) -> String {
+        let side: CGFloat = 96
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            UIColor(red: shirt.0, green: shirt.1, blue: shirt.2, alpha: 1).setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: side, height: side))
+            UIColor(red: hair.0, green: hair.1, blue: hair.2, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 18, y: 8, width: 60, height: 52)).fill()
+            UIColor(red: skin.0, green: skin.1, blue: skin.2, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 24, y: 22, width: 48, height: 50)).fill()
+            UIColor(red: hair.0, green: hair.1, blue: hair.2, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 22, y: 14, width: 52, height: 28)).fill()
+            UIColor(red: 0.16, green: 0.12, blue: 0.10, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 36, y: 40, width: 6, height: 7)).fill()
+            UIBezierPath(ovalIn: CGRect(x: 54, y: 40, width: 6, height: 7)).fill()
+            UIColor(red: shirt.0, green: shirt.1, blue: shirt.2, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 16, y: 70, width: 64, height: 40)).fill()
+        }
+        return Avatar.jpegDataURL(from: image) ?? ""
+    }
 }
 #endif

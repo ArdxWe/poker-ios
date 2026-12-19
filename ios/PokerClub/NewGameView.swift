@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -10,6 +11,10 @@ struct NewGameView: View {
     @State private var naming = false
     @State private var saving = false
     @State private var error = ""
+    @State private var photoError = ""
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var pickingPhoto = false
+    @State private var photoPlayerId: String?
     @State private var savedGameId: String?
     @FocusState private var focusedPlayer: String?
 
@@ -59,6 +64,7 @@ struct NewGameView: View {
                     alert("Enter chips left for \(missingStacks.joined(separator: ", ")). Enter 0 for anyone who ran out of chips.")
                 }
                 if !balanceMessage.isEmpty { alert(balanceMessage) }
+                if !photoError.isEmpty { alert(photoError) }
                 if !error.isEmpty { alert(error) }
                 if naming { namingCard } else { actions }
             }
@@ -69,6 +75,11 @@ struct NewGameView: View {
         .clubScreen()
         .navigationTitle("New game")
         .navigationBarTitleDisplayMode(.inline)
+        .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
+        .onChange(of: pickerItem) { _, item in
+            guard let item, let photoPlayerId else { return }
+            Task { await applyPhoto(item, playerId: photoPlayerId) }
+        }
     }
 
     private var setupCard: some View {
@@ -126,6 +137,7 @@ struct NewGameView: View {
     private var playerList: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                Color.clear.frame(width: 32, height: 1)
                 Text("Player")
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Buy-ins")
@@ -146,6 +158,13 @@ struct NewGameView: View {
 
     private func playerRow(_ player: Player) -> some View {
         HStack(spacing: 8) {
+            Button {
+                photoPlayerId = player.id
+                pickingPhoto = true
+            } label: {
+                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 32)
+            }
+            .accessibilityLabel("Photo for \(player.name.isEmpty ? "player" : player.name)")
             TextField("Name", text: nameBinding(player.id))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.ink)
@@ -289,12 +308,41 @@ struct NewGameView: View {
         )
     }
 
+    private func applyPhoto(_ item: PhotosPickerItem, playerId: String) async {
+        photoError = ""
+        defer {
+            pickerItem = nil
+            photoPlayerId = nil
+            pickingPhoto = false
+        }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
+                  let dataURL = Avatar.jpegDataURL(from: image) else {
+                photoError = "Could not use that image. Choose a smaller photo."
+                return
+            }
+            update(playerId) { $0.avatar = dataURL }
+            if let name = session.players.first(where: { $0.id == playerId })?.name,
+               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                _ = await store.saveAvatar(name: name, image: dataURL)
+            }
+        } catch {
+            photoError = "Could not use that image. Choose a smaller photo."
+        }
+    }
+
     private func save() async {
         guard ready, !saving, hasBuyIn else { return }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let playedAt = formatter.string(from: Date())
         guard let game = Ledger.recordGame(Session(oneBuyIn: oneBuyIn, players: session.players), playedAt: playedAt, id: Ledger.newId(), title: gameName) else { return }
+        for player in session.players {
+            let name = player.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let avatar = player.avatar, !avatar.isEmpty, !name.isEmpty {
+                _ = await store.saveAvatar(name: name, image: avatar)
+            }
+        }
         saving = true
         error = ""
         let result = await store.saveGame(game)

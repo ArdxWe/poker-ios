@@ -41,6 +41,13 @@ struct Standing: Equatable {
     var games: Int
 }
 
+struct PlayerGame: Equatable, Identifiable {
+    var id: String
+    var title: String
+    var playedAt: String
+    var net: Int
+}
+
 struct ClubRecord: Codable, Equatable {
     var id: String
     var name: String

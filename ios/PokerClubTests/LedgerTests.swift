@@ -121,6 +121,78 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(Links.sharePageURL(kind: "club", shareId: "Abcd1234abcd_-90", origin: "https://example.com"), "https://example.com/#cs=Abcd1234abcd_-90")
     }
 
+    func testSavedPlayersArePeopleWhoHavePlayedByName() {
+        let friday = Game(
+            id: "g1",
+            title: "Friday",
+            playedAt: "2026-12-01T12:00:00.000Z",
+            oneBuyIn: 200,
+            players: [
+                GamePlayer(name: "Alice", buyIns: 1, left: 300, net: 100),
+                GamePlayer(name: "Bob", buyIns: 1, left: 100, net: -100),
+            ]
+        )
+        let saturday = Game(
+            id: "g2",
+            title: "",
+            playedAt: "2026-12-08T12:00:00.000Z",
+            oneBuyIn: 200,
+            players: [
+                GamePlayer(name: "alice", buyIns: 1, left: 250, net: 50),
+                GamePlayer(name: "Cara", buyIns: 1, left: 150, net: -50),
+            ]
+        )
+        let players = Ledger.savedPlayers([friday, saturday])
+        XCTAssertEqual(players.map(\.name), ["Alice", "Bob", "Cara"])
+        XCTAssertEqual(players[0].games, 2)
+        XCTAssertEqual(players[0].net, 150)
+        XCTAssertEqual(Ledger.savedPlayers([]), [])
+    }
+
+    func testSavedPlayerListsGamesNewestFirst() {
+        let friday = Game(
+            id: "g1",
+            title: "Friday",
+            playedAt: "2026-12-01T12:00:00.000Z",
+            oneBuyIn: 200,
+            players: [GamePlayer(name: "Alice", buyIns: 1, left: 300, net: 100)]
+        )
+        let saturday = Game(
+            id: "g2",
+            title: "",
+            playedAt: "2026-12-08T12:00:00.000Z",
+            oneBuyIn: 200,
+            players: [GamePlayer(name: "alice", buyIns: 1, left: 250, net: 50)]
+        )
+        XCTAssertEqual(
+            Ledger.playerGames("Alice", games: [friday, saturday]),
+            [
+                PlayerGame(id: "g2", title: "", playedAt: saturday.playedAt, net: 50),
+                PlayerGame(id: "g1", title: "Friday", playedAt: friday.playedAt, net: 100),
+            ]
+        )
+        XCTAssertEqual(Ledger.playerGames(" ", games: [friday]), [])
+    }
+
+    func testSavedPlayerSumsDuplicateRowsInOneGame() {
+        let duplicated = Game(
+            id: "g3",
+            title: "Sunday",
+            playedAt: "2026-12-09T12:00:00.000Z",
+            oneBuyIn: 200,
+            players: [
+                GamePlayer(name: "Alice", buyIns: 1, left: 300, net: 100),
+                GamePlayer(name: " alice ", buyIns: 2, left: 250, net: -150),
+                GamePlayer(name: "Bob", buyIns: 1, left: 250, net: 50),
+            ]
+        )
+        XCTAssertEqual(
+            Ledger.playerGames("Alice", games: [duplicated]),
+            [PlayerGame(id: "g3", title: "Sunday", playedAt: duplicated.playedAt, net: -50)]
+        )
+        XCTAssertEqual(Ledger.savedPlayers([duplicated]).first { $0.name == "Alice" }?.net, -50)
+    }
+
     func testClubPasswordIsSixDigits() {
         for _ in 0..<20 {
             let password = ClubPassword.generate()

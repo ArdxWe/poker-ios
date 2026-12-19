@@ -24,6 +24,7 @@
 		A10000000000000000000039 /* NewGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000038 /* NewGameView.swift */; };
 		A1000000000000000000003B /* GameDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003A /* GameDetailView.swift */; };
 		A1000000000000000000003D /* SharedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003C /* SharedView.swift */; };
+		A10000000000000000000044 /* SavedPlayersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* SavedPlayersView.swift */; };
 		A10000000000000000000016 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Assets.xcassets */; };
 		A1000000000000000000003F /* LedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003E /* LedgerTests.swift */; };
 /* End PBXBuildFile section */
@@ -59,6 +60,7 @@
 		A10000000000000000000038 /* NewGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewGameView.swift; sourceTree = "<group>"; };
 		A1000000000000000000003A /* GameDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDetailView.swift; sourceTree = "<group>"; };
 		A1000000000000000000003C /* SharedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedView.swift; sourceTree = "<group>"; };
+		A10000000000000000000043 /* SavedPlayersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlayersView.swift; sourceTree = "<group>"; };
 		A10000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1000000000000000000003E /* LedgerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerTests.swift; sourceTree = "<group>"; };
@@ -109,6 +111,7 @@
 				A10000000000000000000038 /* NewGameView.swift */,
 				A1000000000000000000003A /* GameDetailView.swift */,
 				A1000000000000000000003C /* SharedView.swift */,
+				A10000000000000000000043 /* SavedPlayersView.swift */,
 				A10000000000000000000015 /* Assets.xcassets */,
 				A10000000000000000000017 /* Info.plist */,
 			);
@@ -221,6 +224,7 @@
 				A10000000000000000000039 /* NewGameView.swift in Sources */,
 				A1000000000000000000003B /* GameDetailView.swift in Sources */,
 				A1000000000000000000003D /* SharedView.swift in Sources */,
+				A10000000000000000000044 /* SavedPlayersView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -26,7 +26,7 @@ struct NewGameView: View {
     private var seated: Set<String> {
         Set(session.players.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
     }
-    private var roster: [String] { Ledger.standings(store.club?.games ?? []).map(\.name) }
+    private var roster: [String] { Ledger.savedPlayers(store.club?.games ?? []).map(\.name) }
     private var available: [String] { roster.filter { !seated.contains($0.lowercased()) } }
     private var missingNames: Bool { session.players.contains { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     private var missingStacks: [String] {
@@ -97,20 +97,25 @@ struct NewGameView: View {
                     }
                 }
             if !available.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(available, id: \.self) { name in
-                            Button {
-                                seat(name, avatar: store.photoFor(name))
-                            } label: {
-                                HStack(spacing: 8) {
-                                    PlayerFace(name: name, src: store.photoFor(name), size: 28)
-                                    Text(name).fontWeight(.semibold).foregroundStyle(Theme.ink)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Saved players")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(available, id: \.self) { name in
+                                Button {
+                                    seat(name, avatar: store.photoFor(name))
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        PlayerFace(name: name, src: store.photoFor(name), size: 28)
+                                        Text(name).fontWeight(.semibold).foregroundStyle(Theme.ink)
+                                    }
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 10)
+                                    .background(Theme.field)
+                                    .clipShape(Capsule())
                                 }
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 10)
-                                .background(Theme.field)
-                                .clipShape(Capsule())
                             }
                         }
                     }

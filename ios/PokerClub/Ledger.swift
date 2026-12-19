@@ -106,6 +106,21 @@ enum Ledger {
         }
     }
 
+    static func savedPlayers(_ games: [Game]) -> [Standing] {
+        standings(games).sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    static func playerGames(_ name: String, games: [Game]) -> [PlayerGame] {
+        let key = nameKey(name)
+        guard !key.isEmpty else { return [] }
+        return games.compactMap { game in
+            let matches = game.players.filter { nameKey($0.name) == key }
+            guard !matches.isEmpty else { return nil }
+            let net = matches.reduce(0) { $0 + $1.net }
+            return PlayerGame(id: game.id, title: game.title, playedAt: game.playedAt, net: net)
+        }.sorted { $0.playedAt > $1.playedAt }
+    }
+
     static func playersByNet(_ players: [GamePlayer]) -> [GamePlayer] {
         players.sorted {
             if $0.net != $1.net { return $0.net > $1.net }

@@ -32,6 +32,24 @@ struct ClubHomeView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .accessibilityIdentifier("new-game")
+                        NavigationLink {
+                            SavedPlayersView()
+                        } label: {
+                            HStack {
+                                Text("Saved players")
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(Theme.ink)
+                                Spacer()
+                                Text(Ledger.savedPlayers(store.club?.games ?? []).isEmpty ? "None yet" : String(Ledger.savedPlayers(store.club?.games ?? []).count))
+                                    .fontWeight(.bold)
+                                    .foregroundStyle(Theme.felt)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .background(Theme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                        }
+                        .accessibilityIdentifier("saved-players")
                         HStack {
                             Spacer()
                             QuietButton(label: "Share") { Task { await share(await store.shareClub()) } }

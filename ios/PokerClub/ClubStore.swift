@@ -28,9 +28,13 @@ final class ClubStore: ObservableObject {
     @Published var shareRoute: ShareRoute?
 
     private var generation = 0
+    private var sequence = 0
+    private var applied = 0
 
     func boot() async {
         let seen = generation
+        sequence += 1
+        let seq = sequence
         let token = KeychainStore.readSecret(KeychainStore.tokenKey)
         let issued = KeychainStore.readSecret(KeychainStore.issuedKey)
         let cached = ClubParser.parse(KeychainStore.readClubCache())
@@ -46,7 +50,7 @@ final class ClubStore: ObservableObject {
         }
         do {
             let result: ClubResponse = try await APIClient.post(TokenBody(op: "restore", token: token))
-            guard seen == generation else { return }
+            guard seen == generation, seq > applied else { return }
             guard result.ok, let next = result.club else {
                 KeychainStore.deleteSecret(KeychainStore.tokenKey)
                 KeychainStore.writeClubCache(nil)
@@ -54,9 +58,9 @@ final class ClubStore: ObservableObject {
                 status = .signedOut
                 return
             }
-            remember(next, seen: seen)
+            remember(next, seen: seen, seq: seq)
         } catch {
-            guard seen == generation else { return }
+            guard seen == generation, seq > applied else { return }
             if cached != nil {
                 offline = true
                 status = .ready
@@ -122,12 +126,14 @@ final class ClubStore: ObservableObject {
     func refresh() async {
         guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return }
         let seen = generation
+        sequence += 1
+        let seq = sequence
         do {
             let result: ClubResponse = try await APIClient.post(TokenBody(op: "refresh", token: token))
-            guard seen == generation, result.ok, let next = result.club else { return }
-            remember(next, seen: seen)
+            guard seen == generation, seq > applied, result.ok, let next = result.club else { return }
+            remember(next, seen: seen, seq: seq)
         } catch {
-            if seen == generation { offline = true }
+            if seen == generation, seq > applied { offline = true }
         }
     }
 
@@ -217,8 +223,15 @@ final class ClubStore: ObservableObject {
         }
     }
 
-    private func remember(_ next: ClubRecord, seen: Int) {
+    private func remember(_ next: ClubRecord, seen: Int, seq: Int? = nil) {
         guard seen == generation else { return }
+        if let seq, seq <= applied { return }
+        if let seq {
+            applied = seq
+        } else {
+            sequence += 1
+            applied = sequence
+        }
         club = next
         offline = false
         status = .ready

@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -7,17 +6,12 @@ struct NewGameView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var session = Session(oneBuyIn: 200, players: [])
     @State private var buyInText = "200"
-    @State private var draftName = ""
-    @State private var draftAvatar: String?
     @State private var gameName = ""
     @State private var naming = false
     @State private var saving = false
     @State private var error = ""
-    @State private var photoError = ""
-    @State private var pickerItem: PhotosPickerItem?
-    @State private var pickingPhoto = false
-    @State private var photoTarget: PhotoTarget?
     @State private var savedGameId: String?
+    @FocusState private var focusedPlayer: String?
 
     private var buyIn: Int? { Ledger.chipsLeft(buyInText) }
     private var hasBuyIn: Bool { (buyIn ?? 0) >= 1 }
@@ -55,6 +49,10 @@ struct NewGameView: View {
                 if !session.players.isEmpty {
                     playerList
                 }
+                newPlayerButton
+                if !available.isEmpty {
+                    savedPlayers
+                }
                 if !hasBuyIn { alert("Enter a buy-in amount greater than 0.") }
                 if missingNames { alert("Enter a name for each player.") }
                 if !missingStacks.isEmpty {
@@ -71,11 +69,6 @@ struct NewGameView: View {
         .clubScreen()
         .navigationTitle("New game")
         .navigationBarTitleDisplayMode(.inline)
-        .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
-        .onChange(of: pickerItem) { _, item in
-            guard let item, let target = photoTarget else { return }
-            Task { await applyPhoto(item, target: target) }
-        }
     }
 
     private var setupCard: some View {
@@ -92,52 +85,42 @@ struct NewGameView: View {
                         session.oneBuyIn = parsed
                     }
                 }
-            if !available.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Saved players")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(available, id: \.self) { name in
-                                Button {
-                                    seat(name, avatar: store.photoFor(name))
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        PlayerFace(name: name, src: store.photoFor(name), size: 28)
-                                        Text(name).fontWeight(.semibold).foregroundStyle(Theme.ink)
-                                    }
-                                    .padding(.vertical, 6)
-                                    .padding(.horizontal, 10)
-                                    .background(Theme.field)
-                                    .clipShape(Capsule())
-                                }
+        }
+        .modifier(CardBackground())
+    }
+
+    private var newPlayerButton: some View {
+        SecondaryButton(label: "New player", height: 52, radius: 22) {
+            addRow()
+        }
+        .accessibilityIdentifier("new-player")
+    }
+
+    private var savedPlayers: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(session.players.isEmpty ? "Choose players" : "Add players")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.ink)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(available, id: \.self) { name in
+                        Button {
+                            seat(name, avatar: store.photoFor(name))
+                        } label: {
+                            HStack(spacing: 8) {
+                                PlayerFace(name: name, src: store.photoFor(name), size: 28)
+                                Text(name).fontWeight(.semibold).foregroundStyle(Theme.ink)
                             }
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 10)
+                            .background(Theme.field)
+                            .clipShape(Capsule())
                         }
+                        .accessibilityLabel("Add \(name)")
                     }
                 }
             }
-            HStack(alignment: .center, spacing: 10) {
-                Button {
-                    photoTarget = .draft
-                    pickingPhoto = true
-                } label: {
-                    PlayerFace(name: draftName.isEmpty ? "Player" : draftName, src: draftAvatar)
-                }
-                .accessibilityLabel("Player photo")
-                TextField("Player name", text: $draftName)
-                    .textFieldStyle(ClubFieldStyle())
-                    .accessibilityIdentifier("player-name")
-                    .onSubmit { seat(draftName, avatar: draftAvatar) }
-                PrimaryButton(label: "Add", disabled: draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, height: 48) {
-                    seat(draftName, avatar: draftAvatar)
-                }
-                .accessibilityIdentifier("add-player")
-                .frame(width: 88)
-            }
-            if !photoError.isEmpty { alert(photoError) }
         }
-        .modifier(CardBackground())
     }
 
     private var playerList: some View {
@@ -167,7 +150,9 @@ struct NewGameView: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
+                .focused($focusedPlayer, equals: player.id)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("player-name")
             HStack(spacing: 0) {
                 Button("−") {
                     if let next = Ledger.wholeNumber(player.buyIns - 1) {
@@ -245,6 +230,7 @@ struct NewGameView: View {
         HStack(spacing: 10) {
             SecondaryButton(label: "Clear", disabled: session.players.isEmpty, height: 52, radius: 22) {
                 session.players = []
+                focusedPlayer = nil
             }
             .frame(width: 108)
             PrimaryButton(label: "Record", disabled: !ready) { naming = true }
@@ -256,15 +242,21 @@ struct NewGameView: View {
         Text(text).foregroundStyle(Theme.danger)
     }
 
+    private func addRow() {
+        let player = Player(id: Ledger.newId(), name: "", buyIns: 1, left: nil)
+        session.players.append(player)
+        naming = false
+        focusedPlayer = player.id
+    }
+
     private func seat(_ name: String, avatar: String?) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !seated.contains(trimmed.lowercased()) else { return }
         var player = Player(id: Ledger.newId(), name: trimmed, buyIns: 1, left: nil)
         if let avatar, !avatar.isEmpty { player.avatar = avatar }
         session.players.append(player)
-        draftName = ""
-        draftAvatar = nil
         naming = false
+        focusedPlayer = nil
         if let avatar, !avatar.isEmpty {
             Task { _ = await store.saveAvatar(name: trimmed, image: avatar) }
         }
@@ -297,33 +289,6 @@ struct NewGameView: View {
         )
     }
 
-    private func applyPhoto(_ item: PhotosPickerItem, target: PhotoTarget) async {
-        photoError = ""
-        defer {
-            pickerItem = nil
-            photoTarget = nil
-            pickingPhoto = false
-        }
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-                  let dataURL = Avatar.jpegDataURL(from: image) else {
-                photoError = "Could not use that image. Choose a smaller photo."
-                return
-            }
-            switch target {
-            case .draft:
-                draftAvatar = dataURL
-            case .player(let id):
-                update(id) { $0.avatar = dataURL }
-                if let name = session.players.first(where: { $0.id == id })?.name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    _ = await store.saveAvatar(name: name, image: dataURL)
-                }
-            }
-        } catch {
-            photoError = "Could not use that image. Choose a smaller photo."
-        }
-    }
-
     private func save() async {
         guard ready, !saving, hasBuyIn else { return }
         let formatter = ISO8601DateFormatter()
@@ -340,9 +305,4 @@ struct NewGameView: View {
         }
         savedGameId = game.id
     }
-}
-
-private enum PhotoTarget: Equatable {
-    case draft
-    case player(String)
 }

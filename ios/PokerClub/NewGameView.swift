@@ -40,11 +40,10 @@ struct NewGameView: View {
     }
 
     var body: some View {
-        if let savedGameId {
-            GameDetailView(gameId: savedGameId)
-        } else {
-            form
-        }
+        form
+            .navigationDestination(item: $savedGameId) { gameId in
+                GameDetailView(gameId: gameId)
+            }
     }
 
     private var form: some View {
@@ -366,6 +365,10 @@ struct NewGameView: View {
             error = "Could not save. This game is still here."
             return
         }
+        session.players = []
+        gameName = ""
+        naming = false
+        focusedPlayer = nil
         savedGameId = game.id
     }
 }

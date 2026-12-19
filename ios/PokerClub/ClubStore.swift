@@ -32,6 +32,15 @@ final class ClubStore: ObservableObject {
     private var applied = 0
 
     func boot() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-mockClub") {
+            club = MockClub.record
+            offline = false
+            issuedPassword = nil
+            status = .ready
+            return
+        }
+        #endif
         let seen = generation
         sequence += 1
         let seq = sequence
@@ -245,3 +254,52 @@ struct ShareRoute: Identifiable, Equatable {
     var kind: String
     var id: String
 }
+
+#if DEBUG
+enum MockClub {
+    static let record = ClubRecord(
+        id: "mock-club",
+        name: "Friday night",
+        readHash: "mock-read",
+        writeHash: "mock-write",
+        readerId: "mock-reader",
+        writerId: "mock-writer",
+        games: [
+            Game(
+                id: "mock-game-3",
+                title: "Friday night",
+                playedAt: "2026-12-18T12:00:00.000Z",
+                oneBuyIn: 200,
+                players: [
+                    GamePlayer(name: "Wei", buyIns: 2, left: 620, net: 220),
+                    GamePlayer(name: "Lin", buyIns: 1, left: 80, net: -120),
+                    GamePlayer(name: "Hao", buyIns: 1, left: 100, net: -100),
+                ]
+            ),
+            Game(
+                id: "mock-game-2",
+                title: "Sunday",
+                playedAt: "2026-12-13T11:30:00.000Z",
+                oneBuyIn: 100,
+                players: [
+                    GamePlayer(name: "Wei", buyIns: 1, left: 40, net: -60),
+                    GamePlayer(name: "Mei", buyIns: 2, left: 260, net: 60),
+                    GamePlayer(name: "Jun", buyIns: 1, left: 100, net: 0),
+                ]
+            ),
+            Game(
+                id: "mock-game-1",
+                title: "Kitchen table",
+                playedAt: "2026-12-06T13:00:00.000Z",
+                oneBuyIn: 200,
+                players: [
+                    GamePlayer(name: "Lin", buyIns: 1, left: 350, net: 150),
+                    GamePlayer(name: "Hao", buyIns: 2, left: 250, net: -150),
+                    GamePlayer(name: "Mei", buyIns: 1, left: 200, net: 0),
+                ]
+            ),
+        ],
+        avatars: nil
+    )
+}
+#endif

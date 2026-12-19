@@ -30,7 +30,7 @@ struct RootView: View {
             Text("Homepoker")
                 .font(Theme.display(36))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.35)
             Text("Opening club…")
                 .opacity(0.8)
         }

@@ -148,3 +148,26 @@ export function newId(): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
+
+export type PlayerGame = {
+  id: string
+  title: string
+  playedAt: string
+  net: number
+}
+
+/** People who have already played, alphabetical. Ranking stays on the club home. */
+export function savedPlayers(games: readonly Game[]): Standing[] {
+  return [...standings([...games])].sort((left, right) => left.name.localeCompare(right.name))
+}
+
+export function playerGames(name: string, games: readonly Game[]): PlayerGame[] {
+  const key = nameKey(name)
+  if (!key) return []
+  return games.flatMap((game) => {
+    const matches = game.players.filter((item) => nameKey(item.name) === key)
+    if (matches.length === 0) return []
+    const net = matches.reduce((sum, item) => sum + item.net, 0)
+    return [{ id: game.id, title: game.title, playedAt: game.playedAt, net }]
+  }).sort((left, right) => right.playedAt.localeCompare(left.playedAt))
+}

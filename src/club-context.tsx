@@ -45,9 +45,13 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false)
   const [issuedPassword, setIssuedPassword] = useState<string | null>(null)
   const generation = useRef(0)
+  const sequence = useRef(0)
+  const applied = useRef(0)
 
-  const remember = useCallback(async (next: ClubRecord, seen: number) => {
+  const remember = useCallback(async (next: ClubRecord, seen: number, seq?: number) => {
     if (seen !== generation.current) return
+    if (seq !== undefined && seq <= applied.current) return
+    applied.current = seq ?? ++sequence.current
     setClub(next)
     setOffline(false)
     setStatus('ready')
@@ -57,6 +61,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancel = false
     const seen = generation.current
+    const seq = ++sequence.current
     async function boot() {
       const [token, issued, cachedRaw] = await Promise.all([
         readSecret(storageKeys.token),
@@ -84,9 +89,10 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           setStatus('signed-out')
           return
         }
-        await remember(result.club, seen)
+        if (seq <= applied.current) return
+        await remember(result.club, seen, seq)
       } catch (error) {
-        if (cancel || seen !== generation.current) return
+        if (cancel || seen !== generation.current || seq <= applied.current) return
         if (error instanceof ClubOfflineError && cached) {
           setOffline(true)
           setStatus('ready')
@@ -163,12 +169,13 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     const token = await readSecret(storageKeys.token)
     if (!token) return
     const seen = generation.current
+    const seq = ++sequence.current
     try {
       const result = await postClub<ClubResponse>({ op: 'refresh', token })
-      if (seen !== generation.current || !result.ok) return
-      await remember(result.club, seen)
+      if (seen !== generation.current || seq <= applied.current || !result.ok) return
+      await remember(result.club, seen, seq)
     } catch (error) {
-      if (error instanceof ClubOfflineError && seen === generation.current) setOffline(true)
+      if (error instanceof ClubOfflineError && seen === generation.current && seq > applied.current) setOffline(true)
     }
   }, [remember])
 

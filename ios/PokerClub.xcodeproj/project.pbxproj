@@ -39,8 +39,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000001 /* PokerClub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PokerClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000002 /* PokerClubTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PokerClubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000040 /* PokerClub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PokerClub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000041 /* PokerClubTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PokerClubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000001A /* PokerClubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PokerClubApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000001C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A1000000000000000000001E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -82,8 +82,8 @@
 		A10000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000001 /* PokerClub.app */,
-				A10000000000000000000002 /* PokerClubTests.xctest */,
+				A10000000000000000000040 /* PokerClub.app */,
+				A10000000000000000000041 /* PokerClubTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -138,7 +138,7 @@
 			dependencies = ();
 			name = PokerClub;
 			productName = PokerClub;
-			productReference = A10000000000000000000001 /* PokerClub.app */;
+			productReference = A10000000000000000000040 /* PokerClub.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A10000000000000000000002 /* PokerClubTests */ = {
@@ -154,7 +154,7 @@
 			);
 			name = PokerClubTests;
 			productName = PokerClubTests;
-			productReference = A10000000000000000000002 /* PokerClubTests.xctest */;
+			productReference = A10000000000000000000041 /* PokerClubTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -262,7 +262,7 @@
 			};
 			name = Debug;
 		};
-		A10000000000000000000010 /* Release */ = {
+		A10000000000000000000042 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -370,7 +370,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000F /* Debug */,
-				A10000000000000000000010 /* Release */,
+				A10000000000000000000042 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -15,6 +15,7 @@ struct NewGameView: View {
     @State private var error = ""
     @State private var photoError = ""
     @State private var pickerItem: PhotosPickerItem?
+    @State private var pickingPhoto = false
     @State private var photoTarget: PhotoTarget?
     @State private var savedGameId: String?
 
@@ -40,6 +41,14 @@ struct NewGameView: View {
     }
 
     var body: some View {
+        if let savedGameId {
+            GameDetailView(gameId: savedGameId)
+        } else {
+            form
+        }
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 setupCard
@@ -64,16 +73,10 @@ struct NewGameView: View {
         .toolbarBackground(Theme.feltDeep, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .photosPicker(isPresented: Binding(
-            get: { photoTarget != nil },
-            set: { if !$0 { photoTarget = nil } }
-        ), selection: $pickerItem, matching: .images)
+        .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            Task { await applyPhoto(item) }
-        }
-        .navigationDestination(item: $savedGameId) { id in
-            GameDetailView(gameId: id)
+            guard let item, let target = photoTarget else { return }
+            Task { await applyPhoto(item, target: target) }
         }
     }
 
@@ -114,6 +117,7 @@ struct NewGameView: View {
             HStack(spacing: 10) {
                 Button {
                     photoTarget = .draft
+                    pickingPhoto = true
                 } label: {
                     PlayerFace(name: draftName.isEmpty ? "Player" : draftName, src: draftAvatar)
                 }
@@ -139,6 +143,7 @@ struct NewGameView: View {
             HStack(spacing: 10) {
                 Button {
                     photoTarget = .player(player.id)
+                    pickingPhoto = true
                 } label: {
                     PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name))
                 }
@@ -292,11 +297,12 @@ struct NewGameView: View {
         )
     }
 
-    private func applyPhoto(_ item: PhotosPickerItem) async {
+    private func applyPhoto(_ item: PhotosPickerItem, target: PhotoTarget) async {
         photoError = ""
         defer {
             pickerItem = nil
             photoTarget = nil
+            pickingPhoto = false
         }
         do {
             guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
@@ -304,7 +310,7 @@ struct NewGameView: View {
                 photoError = "Could not use that image. Choose a smaller photo."
                 return
             }
-            switch photoTarget {
+            switch target {
             case .draft:
                 draftAvatar = dataURL
             case .player(let id):
@@ -312,8 +318,6 @@ struct NewGameView: View {
                 if let name = session.players.first(where: { $0.id == id })?.name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     _ = await store.saveAvatar(name: name, image: dataURL)
                 }
-            case .none:
-                break
             }
         } catch {
             photoError = "Could not use that image. Choose a smaller photo."

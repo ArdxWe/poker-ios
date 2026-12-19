@@ -45,7 +45,14 @@ struct SharedView: View {
         .toolbarBackground(Theme.feltDeep, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .task(id: attempt) { await load() }
+        .task(id: ShareLoad(route: store.shareRoute, attempt: attempt)) {
+            openId = nil
+            game = nil
+            games = []
+            clubName = nil
+            photos = [:]
+            await load()
+        }
     }
 
     private var shownGame: Game? {
@@ -111,6 +118,7 @@ struct SharedView: View {
         do {
             if route.kind == "game" {
                 let result: GameShareResponse = try await APIClient.post(ReadShareBody(op: "readGameShare", shareId: route.id))
+                guard !Task.isCancelled, store.shareRoute == route else { return }
                 guard result.ok, let next = result.game else {
                     status = "missing"
                     return
@@ -121,6 +129,7 @@ struct SharedView: View {
                 status = "game"
             } else if route.kind == "club" {
                 let result: ClubShareResponse = try await APIClient.post(ReadShareBody(op: "readClubShare", shareId: route.id))
+                guard !Task.isCancelled, store.shareRoute == route else { return }
                 guard result.ok, let next = result.games else {
                     status = "missing"
                     return
@@ -133,7 +142,13 @@ struct SharedView: View {
                 status = "missing"
             }
         } catch {
+            guard !Task.isCancelled, store.shareRoute == route else { return }
             status = "offline"
         }
     }
+}
+
+private struct ShareLoad: Equatable {
+    var route: ShareRoute?
+    var attempt: Int
 }

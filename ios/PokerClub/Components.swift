@@ -133,9 +133,26 @@ struct HandTable: View {
 enum SharePresenter {
     static func present(_ url: String) {
         UIPasteboard.general.string = url
-        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let root = scene.keyWindow?.rootViewController else { return }
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
+              var presenter = window.rootViewController else { return }
+        while let presented = presenter.presentedViewController {
+            presenter = presented
+        }
         let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        root.present(controller, animated: true)
+        if let popover = controller.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(
+                x: presenter.view.bounds.midX,
+                y: presenter.view.bounds.midY,
+                width: 1,
+                height: 1
+            )
+            popover.permittedArrowDirections = []
+        }
+        presenter.present(controller, animated: true)
     }
 }

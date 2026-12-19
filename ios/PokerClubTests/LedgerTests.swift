@@ -1,0 +1,131 @@
+import XCTest
+@testable import PokerClub
+
+final class LedgerTests: XCTestCase {
+    private let alex = Player(id: "a", name: "Alex", buyIns: 3, left: 450)
+    private let sam = Player(id: "s", name: "Sam", buyIns: 1, left: 350)
+
+    func testNetIsStackMinusBuyInsTimesTheUnit() {
+        XCTAssertEqual(Ledger.playerNet(alex, oneBuyIn: 200), -150)
+        XCTAssertEqual(Ledger.playerNet(sam, oneBuyIn: 200), 150)
+    }
+
+    func testOffByComparesChipsLeftWithChipsBought() {
+        let session = Session(oneBuyIn: 200, players: [alex, sam])
+        XCTAssertEqual(Ledger.summarize(session), Summary(totalBuyIns: 4, totalIn: 800, totalLeft: 800, offBy: 0))
+    }
+
+    func testMissingStackShowsUpAsOffBy() {
+        let session = Session(oneBuyIn: 100, players: [Player(id: "a", name: "Alex", buyIns: 2, left: 100)])
+        XCTAssertEqual(Ledger.summarize(session).offBy, -100)
+    }
+
+    func testEmptyOrPartialStackDoesNotBecomeZero() {
+        XCTAssertNil(Ledger.chipsLeft(""))
+        XCTAssertNil(Ledger.chipsLeft(" "))
+        XCTAssertNil(Ledger.chipsLeft("1."))
+        XCTAssertNil(Ledger.chipsLeft("1e2"))
+        XCTAssertEqual(Ledger.chipsLeft("0"), 0)
+        XCTAssertEqual(Ledger.chipsLeft("1200"), 1200)
+    }
+
+    func testEmptyLeftIsNotANet() {
+        let open = Player(id: "a", name: "Alex", buyIns: 2, left: nil)
+        XCTAssertNil(Ledger.playerNet(open, oneBuyIn: 100))
+        XCTAssertEqual(Ledger.playerNet(Player(id: "a", name: "Alex", buyIns: 2, left: 0), oneBuyIn: 100), -200)
+    }
+
+    func testEmptyLeftIsLeftOutOfTheTableResult() {
+        let open = Player(id: "a", name: "Alex", buyIns: 2, left: nil)
+        let counted = Player(id: "s", name: "Sam", buyIns: 1, left: 350)
+        XCTAssertEqual(
+            Ledger.summarize(Session(oneBuyIn: 200, players: [open, counted])),
+            Summary(totalBuyIns: 3, totalIn: 600, totalLeft: 350, offBy: 150)
+        )
+    }
+
+    func testEmptyStacksDoNotCountAsALoss() {
+        let session = Session(oneBuyIn: 200, players: [
+            Player(id: "a", name: "Alex", buyIns: 1, left: nil),
+            Player(id: "s", name: "Sam", buyIns: 1, left: nil),
+        ])
+        XCTAssertEqual(Ledger.summarize(session), Summary(totalBuyIns: 2, totalIn: 400, totalLeft: 0, offBy: 0))
+    }
+
+    func testSavingSkipsAPlayerWhoseLeftIsEmpty() {
+        let session = Session(oneBuyIn: 200, players: [
+            Player(id: "1", name: "Alex", buyIns: 2, left: nil),
+            Player(id: "2", name: "Sam", buyIns: 1, left: 500),
+            Player(id: "3", name: "alex", buyIns: 1, left: nil),
+        ])
+        XCTAssertEqual(
+            Ledger.recordGame(session, playedAt: "2026-11-04T06:00:00.000Z", id: "g1"),
+            Game(id: "g1", title: "", playedAt: "2026-11-04T06:00:00.000Z", oneBuyIn: 200, players: [
+                GamePlayer(name: "Sam", buyIns: 1, left: 500, net: 300),
+            ])
+        )
+    }
+
+    func testNamesWithAnEmptyLeftAreNotAGame() {
+        let session = Session(oneBuyIn: 200, players: [Player(id: "1", name: "Alex", buyIns: 1, left: nil)])
+        XCTAssertNil(Ledger.recordGame(session, playedAt: "2026-11-04T06:00:00.000Z", id: "g1"))
+    }
+
+    func testPlayerIdCanBeMade() {
+        XCTAssertNotNil(UUID(uuidString: Ledger.newId()))
+    }
+
+    func testOneGameMergesTheSameNameAndSkipsBlanks() {
+        let session = Session(oneBuyIn: 200, players: [
+            Player(id: "1", name: "Alex", buyIns: 1, left: 300),
+            Player(id: "2", name: " alex ", buyIns: 2, left: 100),
+            Player(id: "3", name: "  ", buyIns: 1, left: 200),
+        ])
+        XCTAssertEqual(
+            Ledger.recordGame(session, playedAt: "2026-11-04T06:00:00.000Z", id: "g1", title: " Friday "),
+            Game(id: "g1", title: "Friday", playedAt: "2026-11-04T06:00:00.000Z", oneBuyIn: 200, players: [
+                GamePlayer(name: "Alex", buyIns: 3, left: 400, net: -200),
+            ])
+        )
+    }
+
+    func testTableWithNoNamesIsNotAGame() {
+        let session = Session(oneBuyIn: 200, players: [Player(id: "1", name: " ", buyIns: 1, left: 200)])
+        XCTAssertNil(Ledger.recordGame(session, playedAt: "2026-11-04T06:00:00.000Z", id: "g1"))
+    }
+
+    func testStandingsAddTheSamePlayerAcrossGames() {
+        let first = Ledger.recordGame(Session(oneBuyIn: 100, players: [Player(id: "1", name: "Alex", buyIns: 1, left: 200)]), playedAt: "2026-11-04T06:00:00.000Z", id: "g1")
+        let second = Ledger.recordGame(Session(oneBuyIn: 100, players: [Player(id: "2", name: "alex", buyIns: 2, left: 50)]), playedAt: "2026-11-04T08:00:00.000Z", id: "g2")
+        XCTAssertEqual(Ledger.standings([first!, second!]), [Standing(name: "Alex", net: -50, games: 2)])
+    }
+
+    func testSavedGameListsTheBiggestWinnerFirst() {
+        let names = Ledger.playersByNet([
+            GamePlayer(name: "Sam", buyIns: 1, left: 0, net: -50),
+            GamePlayer(name: "Alex", buyIns: 1, left: 0, net: 200),
+            GamePlayer(name: "Bea", buyIns: 1, left: 0, net: 200),
+            GamePlayer(name: "Rio", buyIns: 1, left: 0, net: 0),
+        ]).map(\.name)
+        XCTAssertEqual(names, ["Alex", "Bea", "Rio", "Sam"])
+    }
+
+    func testSignedAmountsUseAMinusGlyph() {
+        XCTAssertEqual(Ledger.formatSigned(-1500), "−1,500")
+        XCTAssertEqual(Ledger.formatSigned(40), "+40")
+        XCTAssertEqual(Ledger.formatSigned(0), "0")
+    }
+
+    func testShareLinksMatchTheWebsiteHash() {
+        XCTAssertEqual(Links.sharePageURL(kind: "game", shareId: "Abcd1234abcd_-90", origin: "https://example.com"), "https://example.com/#s=Abcd1234abcd_-90")
+        XCTAssertEqual(Links.sharePageURL(kind: "club", shareId: "Abcd1234abcd_-90", origin: "https://example.com"), "https://example.com/#cs=Abcd1234abcd_-90")
+    }
+
+    func testClubPasswordIsSixDigits() {
+        for _ in 0..<20 {
+            let password = ClubPassword.generate()
+            XCTAssertEqual(password.count, 6)
+            XCTAssertNotNil(Int(password))
+        }
+    }
+}

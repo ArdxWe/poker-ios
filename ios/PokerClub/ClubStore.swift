@@ -1,0 +1,234 @@
+import Foundation
+import SwiftUI
+
+enum ClubStatus {
+    case booting
+    case signedOut
+    case ready
+}
+
+enum OpenResult {
+    case ok, missing, offline
+}
+
+enum CreateResult {
+    case ok, empty, name, offline, failed
+}
+
+enum WriteResult {
+    case ok, failed
+}
+
+@MainActor
+final class ClubStore: ObservableObject {
+    @Published var status: ClubStatus = .booting
+    @Published var club: ClubRecord?
+    @Published var offline = false
+    @Published var issuedPassword: String?
+    @Published var shareRoute: ShareRoute?
+
+    private var generation = 0
+
+    func boot() async {
+        let seen = generation
+        let token = KeychainStore.readSecret(KeychainStore.tokenKey)
+        let issued = KeychainStore.readSecret(KeychainStore.issuedKey)
+        let cached = ClubParser.parse(KeychainStore.readClubCache())
+        guard seen == generation else { return }
+        issuedPassword = issued
+        guard let token else {
+            status = .signedOut
+            return
+        }
+        if let cached {
+            club = cached
+            status = .ready
+        }
+        do {
+            let result: ClubResponse = try await APIClient.post(TokenBody(op: "restore", token: token))
+            guard seen == generation else { return }
+            guard result.ok, let next = result.club else {
+                KeychainStore.deleteSecret(KeychainStore.tokenKey)
+                KeychainStore.writeClubCache(nil)
+                club = nil
+                status = .signedOut
+                return
+            }
+            remember(next, seen: seen)
+        } catch {
+            guard seen == generation else { return }
+            if cached != nil {
+                offline = true
+                status = .ready
+                return
+            }
+            status = .signedOut
+        }
+    }
+
+    func openClub(_ password: String) async -> OpenResult {
+        generation += 1
+        let seen = generation
+        do {
+            let result: ClubResponse = try await APIClient.post(OpenBody(readPassword: password))
+            guard seen == generation else { return .offline }
+            guard result.ok, let token = result.token, let next = result.club else { return .missing }
+            KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
+            KeychainStore.deleteSecret(KeychainStore.issuedKey)
+            issuedPassword = nil
+            remember(next, seen: seen)
+            return .ok
+        } catch {
+            return .offline
+        }
+    }
+
+    func createClub(_ name: String) async -> CreateResult {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .empty }
+        for _ in 0..<5 {
+            let password = ClubPassword.generate()
+            generation += 1
+            let seen = generation
+            do {
+                let result: ClubResponse = try await APIClient.post(
+                    CreateBody(name: trimmed, readPassword: password, writePassword: password, games: [])
+                )
+                guard seen == generation else { return .failed }
+                if !result.ok {
+                    if result.reason == "name" { return .name }
+                    if result.reason == "empty" { return .empty }
+                    if result.reason == "failed" { return .failed }
+                    continue
+                }
+                guard let token = result.token, let next = result.club else { return .failed }
+                KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
+                KeychainStore.writeSecret(KeychainStore.issuedKey, value: password)
+                issuedPassword = password
+                remember(next, seen: seen)
+                return .ok
+            } catch {
+                return .offline
+            }
+        }
+        return .failed
+    }
+
+    func acknowledgePassword() {
+        issuedPassword = nil
+        KeychainStore.deleteSecret(KeychainStore.issuedKey)
+    }
+
+    func refresh() async {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return }
+        let seen = generation
+        do {
+            let result: ClubResponse = try await APIClient.post(TokenBody(op: "refresh", token: token))
+            guard seen == generation, result.ok, let next = result.club else { return }
+            remember(next, seen: seen)
+        } catch {
+            if seen == generation { offline = true }
+        }
+    }
+
+    func signOut() {
+        generation += 1
+        club = nil
+        issuedPassword = nil
+        offline = false
+        status = .signedOut
+        KeychainStore.deleteSecret(KeychainStore.tokenKey)
+        KeychainStore.deleteSecret(KeychainStore.issuedKey)
+        KeychainStore.writeClubCache(nil)
+    }
+
+    func saveGame(_ game: Game) async -> WriteResult {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return .failed }
+        let seen = generation
+        do {
+            let result: ClubResponse = try await APIClient.post(SaveBody(token: token, game: game))
+            guard seen == generation, result.ok, let next = result.club else { return .failed }
+            remember(next, seen: seen)
+            return .ok
+        } catch {
+            return .failed
+        }
+    }
+
+    func deleteGame(_ gameId: String) async -> WriteResult {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return .failed }
+        let seen = generation
+        do {
+            let result: ClubResponse = try await APIClient.post(DeleteBody(token: token, gameId: gameId))
+            guard seen == generation, result.ok, let next = result.club else { return .failed }
+            remember(next, seen: seen)
+            return .ok
+        } catch {
+            return .failed
+        }
+    }
+
+    func saveAvatar(name: String, image: String) async -> Bool {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return false }
+        let seen = generation
+        do {
+            let result: ClubResponse = try await APIClient.post(AvatarBody(token: token, name: name, image: image))
+            guard seen == generation, result.ok, let next = result.club else { return false }
+            remember(next, seen: seen)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func shareGame(_ gameId: String) async -> String? {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return nil }
+        do {
+            let result: ShareCreateResponse = try await APIClient.post(ShareGameBody(token: token, gameId: gameId))
+            guard result.ok, let shareId = result.shareId else { return nil }
+            return Links.sharePageURL(kind: "game", shareId: shareId)
+        } catch {
+            return nil
+        }
+    }
+
+    func shareClub() async -> String? {
+        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return nil }
+        do {
+            let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
+            guard result.ok, let shareId = result.shareId else { return nil }
+            return Links.sharePageURL(kind: "club", shareId: shareId)
+        } catch {
+            return nil
+        }
+    }
+
+    func photoFor(_ name: String) -> String? {
+        club?.avatars?[Avatar.key(name)]
+    }
+
+    func handle(_ url: URL) {
+        guard url.scheme == "pokerclub" else { return }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        if url.host == "share", parts.count >= 2 {
+            shareRoute = ShareRoute(kind: parts[0], id: parts[1])
+        } else if parts.count >= 3, parts[0] == "share" {
+            shareRoute = ShareRoute(kind: parts[1], id: parts[2])
+        }
+    }
+
+    private func remember(_ next: ClubRecord, seen: Int) {
+        guard seen == generation else { return }
+        club = next
+        offline = false
+        status = .ready
+        if let data = try? JSONEncoder().encode(next), let raw = String(data: data, encoding: .utf8) {
+            KeychainStore.writeClubCache(raw)
+        }
+    }
+}
+
+struct ShareRoute: Identifiable, Equatable {
+    var kind: String
+    var id: String
+}

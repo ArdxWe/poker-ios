@@ -8,11 +8,15 @@ enum ClubTab: Hashable {
 
 struct ClubTabsView: View {
     @State private var tab: ClubTab = .club
+    @State private var newGameReset = 0
 
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                ClubHomeView(onNewGame: { tab = .newGame })
+                ClubHomeView(onNewGame: {
+                    newGameReset += 1
+                    tab = .newGame
+                })
             }
             .tabItem {
                 Label("Club", systemImage: "suit.spade.fill")
@@ -30,7 +34,7 @@ struct ClubTabsView: View {
             .accessibilityIdentifier("tab-players")
 
             NavigationStack {
-                NewGameView()
+                NewGameView(resetToken: newGameReset)
             }
             .tabItem {
                 Label("New game", systemImage: "plus.circle.fill")

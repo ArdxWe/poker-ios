@@ -5,6 +5,7 @@ import UIKit
 struct NewGameView: View {
     @EnvironmentObject private var store: ClubStore
     @Environment(\.dismiss) private var dismiss
+    var resetToken = 0
     @State private var session = Session(oneBuyIn: 200, players: [])
     @State private var buyInText = "200"
     @State private var gameName = ""
@@ -43,6 +44,9 @@ struct NewGameView: View {
         form
             .navigationDestination(item: $savedGameId) { gameId in
                 GameDetailView(gameId: gameId)
+            }
+            .onChange(of: resetToken) { _, _ in
+                savedGameId = nil
             }
     }
 
@@ -369,6 +373,8 @@ struct NewGameView: View {
         gameName = ""
         naming = false
         focusedPlayer = nil
+        photoError = ""
+        error = ""
         savedGameId = game.id
     }
 }

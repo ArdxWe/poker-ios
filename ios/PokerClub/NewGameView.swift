@@ -24,10 +24,10 @@ struct NewGameView: View {
     private var oneBuyIn: Int { hasBuyIn ? (buyIn ?? session.oneBuyIn) : session.oneBuyIn }
     private var summary: Summary { Ledger.summarize(Session(oneBuyIn: oneBuyIn, players: session.players)) }
     private var seated: Set<String> {
-        Set(session.players.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        Set(session.players.map { Ledger.nameKey($0.name) })
     }
     private var roster: [String] { Ledger.savedPlayers(store.club?.games ?? []).map(\.name) }
-    private var available: [String] { roster.filter { !seated.contains($0.lowercased()) } }
+    private var available: [String] { roster.filter { !seated.contains(Ledger.nameKey($0)) } }
     private var missingNames: Bool { session.players.contains { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     private var missingStacks: [String] {
         session.players.enumerated().compactMap { index, player in
@@ -265,7 +265,7 @@ struct NewGameView: View {
 
     private func seat(_ name: String, avatar: String?) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !seated.contains(trimmed.lowercased()) else { return }
+        guard !trimmed.isEmpty, !seated.contains(Ledger.nameKey(trimmed)) else { return }
         var player = Player(id: Ledger.newId(), name: trimmed, buyIns: 1, left: nil)
         if let avatar, !avatar.isEmpty { player.avatar = avatar }
         session.players.append(player)

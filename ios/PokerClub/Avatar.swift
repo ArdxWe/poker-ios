@@ -7,7 +7,7 @@ enum Avatar {
     static let side: CGFloat = 96
 
     static func key(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        name.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
     }
 
     static func isImage(_ value: String) -> Bool {

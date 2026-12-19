@@ -45,7 +45,7 @@ enum Ledger {
     }
 
     static func nameKey(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        name.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
     }
 
     static func recordGame(_ session: Session, playedAt: String, id: String, title: String = "") -> Game? {

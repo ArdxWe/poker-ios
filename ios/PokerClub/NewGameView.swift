@@ -52,8 +52,8 @@ struct NewGameView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 setupCard
-                ForEach(session.players) { player in
-                    playerCard(player)
+                if !session.players.isEmpty {
+                    playerList
                 }
                 summaryGrid
                 if !hasBuyIn { alert("Enter a buy-in amount greater than 0.") }
@@ -141,64 +141,91 @@ struct NewGameView: View {
         .modifier(CardBackground())
     }
 
-    private func playerCard(_ player: Player) -> some View {
-        let net = hasBuyIn ? Ledger.playerNet(player, oneBuyIn: oneBuyIn) : nil
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
-                Button {
-                    photoTarget = .player(player.id)
-                    pickingPhoto = true
-                } label: {
-                    PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name))
-                }
-                .accessibilityLabel("Photo for \(player.name)")
-                TextField("Name", text: nameBinding(player.id))
-                    .textFieldStyle(ClubFieldStyle())
-                QuietButton(label: "Remove", destructive: true) {
-                    session.players.removeAll { $0.id == player.id }
-                }
-                .fixedSize(horizontal: true, vertical: false)
+    private var playerList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Color.clear.frame(width: 32, height: 1)
+                Text("Player")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Buy-ins")
+                    .frame(width: 84, alignment: .center)
+                Text("Left")
+                    .frame(width: 52, alignment: .center)
+                Text("Remove")
+                    .font(.system(size: 16, weight: .semibold))
+                    .padding(.horizontal, 10)
+                    .hidden()
             }
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Buy-ins").font(.system(size: 13)).foregroundStyle(Theme.muted)
-                    HStack {
-                        Button("−") {
-                            if let next = Ledger.wholeNumber(player.buyIns - 1) {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                update(player.id) { $0.buyIns = next }
-                            }
-                        }
-                        Spacer()
-                        Text("\(player.buyIns)").fontWeight(.bold).monospacedDigit()
-                        Spacer()
-                        Button("+") {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            update(player.id) { $0.buyIns += 1 }
-                        }
-                    }
-                    .foregroundStyle(Theme.sand)
-                    .padding(.horizontal, 8)
-                    .frame(height: 48)
-                    .background(Theme.field)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line.opacity(0.7), lineWidth: 1))
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Left").font(.system(size: 13)).foregroundStyle(Theme.muted)
-                    TextField("0", text: leftBinding(player))
-                        .keyboardType(.numberPad)
-                        .textFieldStyle(ClubFieldStyle())
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Net").font(.system(size: 13)).foregroundStyle(Theme.muted)
-                    Text(net.map(Ledger.formatSigned) ?? "—")
-                        .font(.system(size: 17, weight: .bold).monospacedDigit())
-                        .foregroundStyle(Theme.tone(net))
-                        .frame(height: 48, alignment: .leading)
-                }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .padding(.bottom, 8)
+            ForEach(session.players) { player in
+                playerRow(player)
             }
         }
         .modifier(CardBackground())
+    }
+
+    private func playerRow(_ player: Player) -> some View {
+        let net = hasBuyIn ? Ledger.playerNet(player, oneBuyIn: oneBuyIn) : nil
+        return HStack(spacing: 8) {
+            Button {
+                photoTarget = .player(player.id)
+                pickingPhoto = true
+            } label: {
+                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 32)
+            }
+            .accessibilityLabel("Photo for \(player.name)")
+            VStack(alignment: .leading, spacing: 1) {
+                TextField("Name", text: nameBinding(player.id))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                Text(net.map(Ledger.formatSigned) ?? "—")
+                    .font(.system(size: 13, weight: .bold).monospacedDigit())
+                    .foregroundStyle(Theme.tone(net))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                Button("−") {
+                    if let next = Ledger.wholeNumber(player.buyIns - 1) {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        update(player.id) { $0.buyIns = next }
+                    }
+                }
+                .accessibilityLabel("Remove a buy-in for \(player.name)")
+                Text("\(player.buyIns)")
+                    .fontWeight(.bold)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                Button("+") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    update(player.id) { $0.buyIns += 1 }
+                }
+                .accessibilityLabel("Add a buy-in for \(player.name)")
+            }
+            .foregroundStyle(Theme.sand)
+            .frame(width: 84, height: 40)
+            .background(Theme.field)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            TextField("0", text: leftBinding(player))
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.center)
+                .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Theme.ink)
+                .frame(width: 52, height: 40)
+                .background(Theme.field)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityLabel("Chips left for \(player.name)")
+            QuietButton(label: "Remove", destructive: true) {
+                session.players.removeAll { $0.id == player.id }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.vertical, 6)
+        .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
     }
 
     private var summaryGrid: some View {

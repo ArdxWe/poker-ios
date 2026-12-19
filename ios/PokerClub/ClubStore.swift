@@ -30,10 +30,17 @@ final class ClubStore: ObservableObject {
     private var generation = 0
     private var sequence = 0
     private var applied = 0
+    private var mocked = false
+
+    private var sessionToken: String? {
+        mocked ? nil : KeychainStore.readSecret(KeychainStore.tokenKey)
+    }
 
     func boot() async {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-mockClub") {
+            generation += 1
+            mocked = true
             club = MockClub.record
             offline = false
             issuedPassword = nil
@@ -86,6 +93,7 @@ final class ClubStore: ObservableObject {
             let result: ClubResponse = try await APIClient.post(OpenBody(readPassword: password))
             guard seen == generation else { return .offline }
             guard result.ok, let token = result.token, let next = result.club else { return .missing }
+            mocked = false
             KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
             KeychainStore.deleteSecret(KeychainStore.issuedKey)
             issuedPassword = nil
@@ -115,6 +123,7 @@ final class ClubStore: ObservableObject {
                     continue
                 }
                 guard let token = result.token, let next = result.club else { return .failed }
+                mocked = false
                 KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
                 KeychainStore.writeSecret(KeychainStore.issuedKey, value: password)
                 issuedPassword = password
@@ -129,11 +138,12 @@ final class ClubStore: ObservableObject {
 
     func acknowledgePassword() {
         issuedPassword = nil
+        guard !mocked else { return }
         KeychainStore.deleteSecret(KeychainStore.issuedKey)
     }
 
     func refresh() async {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return }
+        guard let token = sessionToken else { return }
         let seen = generation
         sequence += 1
         let seq = sequence
@@ -152,13 +162,17 @@ final class ClubStore: ObservableObject {
         issuedPassword = nil
         offline = false
         status = .signedOut
+        if mocked {
+            mocked = false
+            return
+        }
         KeychainStore.deleteSecret(KeychainStore.tokenKey)
         KeychainStore.deleteSecret(KeychainStore.issuedKey)
         KeychainStore.writeClubCache(nil)
     }
 
     func saveGame(_ game: Game) async -> WriteResult {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return .failed }
+        guard let token = sessionToken else { return .failed }
         let seen = generation
         do {
             let result: ClubResponse = try await APIClient.post(SaveBody(token: token, game: game))
@@ -171,7 +185,7 @@ final class ClubStore: ObservableObject {
     }
 
     func deleteGame(_ gameId: String) async -> WriteResult {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return .failed }
+        guard let token = sessionToken else { return .failed }
         let seen = generation
         do {
             let result: ClubResponse = try await APIClient.post(DeleteBody(token: token, gameId: gameId))
@@ -184,7 +198,7 @@ final class ClubStore: ObservableObject {
     }
 
     func saveAvatar(name: String, image: String) async -> Bool {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return false }
+        guard let token = sessionToken else { return false }
         let seen = generation
         do {
             let result: ClubResponse = try await APIClient.post(AvatarBody(token: token, name: name, image: image))
@@ -197,7 +211,7 @@ final class ClubStore: ObservableObject {
     }
 
     func shareGame(_ gameId: String) async -> String? {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return nil }
+        guard let token = sessionToken else { return nil }
         do {
             let result: ShareCreateResponse = try await APIClient.post(ShareGameBody(token: token, gameId: gameId))
             guard result.ok, let shareId = result.shareId else { return nil }
@@ -208,7 +222,7 @@ final class ClubStore: ObservableObject {
     }
 
     func shareClub() async -> String? {
-        guard let token = KeychainStore.readSecret(KeychainStore.tokenKey) else { return nil }
+        guard let token = sessionToken else { return nil }
         do {
             let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
             guard result.ok, let shareId = result.shareId else { return nil }

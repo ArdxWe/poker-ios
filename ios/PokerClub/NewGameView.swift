@@ -55,7 +55,6 @@ struct NewGameView: View {
                 if !session.players.isEmpty {
                     playerList
                 }
-                summaryGrid
                 if !hasBuyIn { alert("Enter a buy-in amount greater than 0.") }
                 if missingNames { alert("Enter a name for each player.") }
                 if !missingStacks.isEmpty {
@@ -143,22 +142,18 @@ struct NewGameView: View {
 
     private var playerList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Color.clear.frame(width: 28, height: 1)
+            HStack(spacing: 8) {
                 Text("Player")
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Buy-ins")
-                    .frame(width: 100, alignment: .center)
+                    .frame(width: 108, alignment: .center)
                 Text("Left")
-                    .frame(width: 64, alignment: .center)
-                Text("Remove")
-                    .font(.system(size: 16, weight: .semibold))
-                    .padding(.horizontal, 10)
-                    .hidden()
+                    .frame(width: 72, alignment: .center)
+                Color.clear.frame(width: 36, height: 1)
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.muted)
-            .padding(.bottom, 8)
+            .padding(.bottom, 6)
             ForEach(session.players) { player in
                 playerRow(player)
             }
@@ -167,27 +162,12 @@ struct NewGameView: View {
     }
 
     private func playerRow(_ player: Player) -> some View {
-        let net = hasBuyIn ? Ledger.playerNet(player, oneBuyIn: oneBuyIn) : nil
-        return HStack(spacing: 6) {
-            Button {
-                photoTarget = .player(player.id)
-                pickingPhoto = true
-            } label: {
-                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 28)
-            }
-            .accessibilityLabel("Photo for \(player.name)")
-            VStack(alignment: .leading, spacing: 1) {
-                TextField("Name", text: nameBinding(player.id))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                Text(net.map(Ledger.formatSigned) ?? "—")
-                    .font(.system(size: 13, weight: .bold).monospacedDigit())
-                    .foregroundStyle(Theme.tone(net))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 8) {
+            TextField("Name", text: nameBinding(player.id))
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 0) {
                 Button("−") {
                     if let next = Ledger.wholeNumber(player.buyIns - 1) {
@@ -195,7 +175,7 @@ struct NewGameView: View {
                         update(player.id) { $0.buyIns = next }
                     }
                 }
-                .frame(width: 32, height: 40)
+                .frame(width: 36, height: 44)
                 .contentShape(Rectangle())
                 .accessibilityLabel("Remove a buy-in for \(player.name)")
                 Text("\(player.buyIns)")
@@ -208,41 +188,36 @@ struct NewGameView: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     update(player.id) { $0.buyIns += 1 }
                 }
-                .frame(width: 32, height: 40)
+                .frame(width: 36, height: 44)
                 .contentShape(Rectangle())
                 .accessibilityLabel("Add a buy-in for \(player.name)")
             }
             .foregroundStyle(Theme.sand)
-            .frame(width: 100, height: 40)
+            .frame(width: 108, height: 44)
             .background(Theme.field)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             TextField("0", text: leftBinding(player))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                .font(.system(size: 17, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(width: 64, height: 40)
+                .frame(width: 72, height: 44)
                 .background(Theme.field)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .accessibilityLabel("Chips left for \(player.name)")
-            QuietButton(label: "Remove", destructive: true) {
+            Button {
                 session.players.removeAll { $0.id == player.id }
+            } label: {
+                Text("×")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Theme.danger)
+                    .frame(width: 36, height: 44)
+                    .contentShape(Rectangle())
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel("Remove \(player.name)")
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
-    }
-
-    private var summaryGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            summaryItem("Buy-ins", Ledger.formatAmount(summary.totalBuyIns))
-            summaryItem("Total in", hasBuyIn ? Ledger.formatAmount(summary.totalIn) : "—")
-            summaryItem("Total left", Ledger.formatAmount(summary.totalLeft))
-            summaryItem("Off by", ready || (hasBuyIn && missingStacks.isEmpty) ? Ledger.formatSigned(summary.offBy) : "—", tone: summary.offBy)
-        }
     }
 
     private var namingCard: some View {
@@ -275,19 +250,6 @@ struct NewGameView: View {
             PrimaryButton(label: "Record", disabled: !ready) { naming = true }
                 .accessibilityIdentifier("record-game")
         }
-    }
-
-    private func summaryItem(_ label: String, _ value: String, tone: Int = 0) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 13)).foregroundStyle(Theme.muted)
-            Text(value)
-                .font(.system(size: 18, weight: .bold).monospacedDigit())
-                .foregroundStyle(Theme.tone(tone))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func alert(_ text: String) -> some View {

@@ -143,14 +143,14 @@ struct NewGameView: View {
 
     private var playerList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Color.clear.frame(width: 32, height: 1)
+            HStack(spacing: 6) {
+                Color.clear.frame(width: 28, height: 1)
                 Text("Player")
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Buy-ins")
-                    .frame(width: 84, alignment: .center)
+                    .frame(width: 100, alignment: .center)
                 Text("Left")
-                    .frame(width: 52, alignment: .center)
+                    .frame(width: 64, alignment: .center)
                 Text("Remove")
                     .font(.system(size: 16, weight: .semibold))
                     .padding(.horizontal, 10)
@@ -168,12 +168,12 @@ struct NewGameView: View {
 
     private func playerRow(_ player: Player) -> some View {
         let net = hasBuyIn ? Ledger.playerNet(player, oneBuyIn: oneBuyIn) : nil
-        return HStack(spacing: 8) {
+        return HStack(spacing: 6) {
             Button {
                 photoTarget = .player(player.id)
                 pickingPhoto = true
             } label: {
-                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 32)
+                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 28)
             }
             .accessibilityLabel("Photo for \(player.name)")
             VStack(alignment: .leading, spacing: 1) {
@@ -195,27 +195,35 @@ struct NewGameView: View {
                         update(player.id) { $0.buyIns = next }
                     }
                 }
+                .frame(width: 32, height: 40)
+                .contentShape(Rectangle())
                 .accessibilityLabel("Remove a buy-in for \(player.name)")
                 Text("\(player.buyIns)")
                     .fontWeight(.bold)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                 Button("+") {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     update(player.id) { $0.buyIns += 1 }
                 }
+                .frame(width: 32, height: 40)
+                .contentShape(Rectangle())
                 .accessibilityLabel("Add a buy-in for \(player.name)")
             }
             .foregroundStyle(Theme.sand)
-            .frame(width: 84, height: 40)
+            .frame(width: 100, height: 40)
             .background(Theme.field)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             TextField("0", text: leftBinding(player))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                .font(.system(size: 15, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.ink)
-                .frame(width: 52, height: 40)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: 64, height: 40)
                 .background(Theme.field)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .accessibilityLabel("Chips left for \(player.name)")

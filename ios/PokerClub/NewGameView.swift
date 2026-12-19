@@ -277,7 +277,8 @@ struct NewGameView: View {
         naming = false
         focusedPlayer = nil
         if let avatar, !avatar.isEmpty {
-            Task { _ = await store.saveAvatar(name: trimmed, image: avatar) }
+            let seen = store.sessionGeneration
+            Task { _ = await store.saveAvatar(name: trimmed, image: avatar, seen: seen) }
         }
     }
 
@@ -309,6 +310,7 @@ struct NewGameView: View {
     }
 
     private func applyPhoto(_ item: PhotosPickerItem, playerId: String) async {
+        let seen = store.sessionGeneration
         photoError = ""
         defer {
             pickerItem = nil
@@ -321,10 +323,11 @@ struct NewGameView: View {
                 photoError = "Could not use that image. Choose a smaller photo."
                 return
             }
+            guard store.sessionMatches(seen) else { return }
             update(playerId) { $0.avatar = dataURL }
             if let name = session.players.first(where: { $0.id == playerId })?.name,
                !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                _ = await store.saveAvatar(name: name, image: dataURL)
+                _ = await store.saveAvatar(name: name, image: dataURL, seen: seen)
             }
         } catch {
             photoError = "Could not use that image. Choose a smaller photo."
@@ -333,19 +336,31 @@ struct NewGameView: View {
 
     private func save() async {
         guard ready, !saving, hasBuyIn else { return }
+        saving = true
+        let seen = store.sessionGeneration
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let playedAt = formatter.string(from: Date())
-        guard let game = Ledger.recordGame(Session(oneBuyIn: oneBuyIn, players: session.players), playedAt: playedAt, id: Ledger.newId(), title: gameName) else { return }
+        guard let game = Ledger.recordGame(Session(oneBuyIn: oneBuyIn, players: session.players), playedAt: playedAt, id: Ledger.newId(), title: gameName) else {
+            saving = false
+            return
+        }
         for player in session.players {
             let name = player.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if let avatar = player.avatar, !avatar.isEmpty, !name.isEmpty {
-                _ = await store.saveAvatar(name: name, image: avatar)
+                guard store.sessionMatches(seen) else {
+                    saving = false
+                    return
+                }
+                _ = await store.saveAvatar(name: name, image: avatar, seen: seen)
             }
         }
-        saving = true
+        guard store.sessionMatches(seen) else {
+            saving = false
+            return
+        }
         error = ""
-        let result = await store.saveGame(game)
+        let result = await store.saveGame(game, seen: seen)
         saving = false
         if result != .ok {
             error = "Could not save. This game is still here."

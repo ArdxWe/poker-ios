@@ -37,6 +37,12 @@ final class ClubStore: ObservableObject {
         mocked ? nil : KeychainStore.readSecret(KeychainStore.tokenKey)
     }
 
+    var sessionGeneration: Int { generation }
+
+    func sessionMatches(_ seen: Int) -> Bool {
+        seen == generation
+    }
+
     func boot() async {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-mockClub") {
@@ -173,9 +179,9 @@ final class ClubStore: ObservableObject {
         KeychainStore.writeClubCache(nil)
     }
 
-    func saveGame(_ game: Game) async -> WriteResult {
-        guard let token = sessionToken else { return .failed }
-        let seen = generation
+    func saveGame(_ game: Game, seen: Int? = nil) async -> WriteResult {
+        let seen = seen ?? generation
+        guard seen == generation, !mocked, let token = sessionToken else { return .failed }
         do {
             let result: ClubResponse = try await APIClient.post(SaveBody(token: token, game: game))
             guard seen == generation, result.ok, let next = result.club else { return .failed }
@@ -199,16 +205,17 @@ final class ClubStore: ObservableObject {
         }
     }
 
-    func saveAvatar(name: String, image: String) async -> Bool {
+    func saveAvatar(name: String, image: String, seen: Int? = nil) async -> Bool {
+        let seen = seen ?? generation
+        guard seen == generation else { return false }
         if mocked {
-            guard Avatar.isImage(image) else { return false }
+            guard Avatar.isImage(image), mocked else { return false }
             var next = club?.avatars ?? [:]
             next[Avatar.key(name)] = image
             club?.avatars = next
             return true
         }
-        guard let token = sessionToken else { return false }
-        let seen = generation
+        guard !mocked, let token = sessionToken else { return false }
         do {
             let result: ClubResponse = try await APIClient.post(AvatarBody(token: token, name: name, image: image))
             guard seen == generation, result.ok, let next = result.club else { return false }

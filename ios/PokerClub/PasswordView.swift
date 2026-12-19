@@ -29,7 +29,9 @@ struct PasswordView: View {
             .background(Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.paper)
         .navigationTitle("Club password")
         .navigationBarTitleDisplayMode(.inline)

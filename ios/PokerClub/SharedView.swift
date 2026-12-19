@@ -38,7 +38,9 @@ struct SharedView: View {
                 }
             }
             .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.paper)
         .navigationTitle("Shared")
         .navigationBarTitleDisplayMode(.inline)

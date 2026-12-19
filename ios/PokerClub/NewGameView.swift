@@ -66,7 +66,9 @@ struct NewGameView: View {
                 if naming { namingCard } else { actions }
             }
             .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.paper)
         .navigationTitle("New game")
         .navigationBarTitleDisplayMode(.inline)

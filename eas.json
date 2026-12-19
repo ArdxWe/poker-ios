@@ -6,7 +6,10 @@
   "build": {
     "production": {
       "distribution": "store",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "ios": {
+        "scheme": "PokerClub"
+      }
     }
   },
   "submit": {

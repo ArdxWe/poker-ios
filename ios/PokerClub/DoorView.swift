@@ -153,6 +153,8 @@ struct PasswordField: View {
             }
             .textFieldStyle(ClubFieldStyle())
             .textContentType(.password)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
             .accessibilityIdentifier("club-password")
         } else {
             ZStack {

@@ -13,10 +13,10 @@ struct PrimaryButton: View {
         } label: {
             Text(label)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.white)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Theme.felt)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(Theme.navy)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(Theme.sand)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .disabled(disabled)
         .opacity(disabled ? 0.42 : 1)
@@ -33,7 +33,7 @@ struct QuietButton: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(destructive ? Theme.danger : Theme.felt)
+                .foregroundStyle(destructive ? Theme.danger : Theme.sand)
                 .frame(minHeight: 44)
                 .padding(.horizontal, 10)
         }
@@ -55,10 +55,10 @@ struct PlayerFace: View {
                     .scaledToFill()
             } else {
                 ZStack {
-                    Theme.feltSoft
+                    Theme.field
                     Text(Avatar.initials(name.isEmpty ? "?" : name))
                         .font(.system(size: size * 0.36, weight: .bold))
-                        .foregroundStyle(Theme.feltDeep)
+                        .foregroundStyle(Theme.sand)
                 }
             }
         }
@@ -72,7 +72,56 @@ struct CardBackground: ViewModifier {
         content
             .padding(16)
             .background(Theme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+struct ClubCrest: View {
+    var size: CGFloat = 72
+
+    var body: some View {
+        Canvas { context, canvas in
+            let unit = min(canvas.width, canvas.height) / 40
+            let origin = CGPoint(x: canvas.width / 2 - 20 * unit, y: canvas.height / 2 - 20 * unit)
+            drawCard(context, origin: origin, unit: unit, x: 13.6, y: 20.7, angle: -14, paper: Color(hex: 0xE8D3BC), ink: Color(hex: 0x90382D), heart: true)
+            drawCard(context, origin: origin, unit: unit, x: 26.4, y: 19.4, angle: 12, paper: Color(hex: 0xFCF3E3), ink: Theme.navy, heart: false)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private func drawCard(_ context: GraphicsContext, origin: CGPoint, unit: CGFloat, x: CGFloat, y: CGFloat, angle: Double, paper: Color, ink: Color, heart: Bool) {
+        var card = context
+        card.translateBy(x: origin.x + x * unit, y: origin.y + y * unit)
+        card.rotate(by: .degrees(angle))
+        card.scaleBy(x: unit, y: unit)
+        let rect = CGRect(x: -10, y: -14, width: 20, height: 28)
+        card.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(paper))
+        card.stroke(Path(roundedRect: rect.insetBy(dx: 0.45, dy: 0.45), cornerRadius: 3.55), with: .color(Color(hex: 0xFFFEFA).opacity(0.5)), lineWidth: 0.9)
+        card.fill(heart ? heartPath() : spadePath(), with: .color(ink))
+    }
+
+    private func heartPath() -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: 5.6))
+        path.addCurve(to: CGPoint(x: -5.5, y: -2.3), control1: CGPoint(x: -1.1, y: 3.6), control2: CGPoint(x: -5.5, y: 0.5))
+        path.addCurve(to: CGPoint(x: 0, y: -3.4), control1: CGPoint(x: -5.5, y: -5.8), control2: CGPoint(x: -1.4, y: -6.6))
+        path.addCurve(to: CGPoint(x: 5.5, y: -2.3), control1: CGPoint(x: 1.4, y: -6.6), control2: CGPoint(x: 5.5, y: -5.8))
+        path.addCurve(to: CGPoint(x: 0, y: 5.6), control1: CGPoint(x: 5.5, y: 0.5), control2: CGPoint(x: 1.1, y: 3.6))
+        return path
+    }
+
+    private func spadePath() -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: -6.3))
+        path.addCurve(to: CGPoint(x: -5.5, y: 0.8), control1: CGPoint(x: -1.4, y: -4), control2: CGPoint(x: -5.5, y: -1.7))
+        path.addCurve(to: CGPoint(x: -0.4, y: 2.4), control1: CGPoint(x: -5.5, y: 4), control2: CGPoint(x: -2.3, y: 4.6))
+        path.addQuadCurve(to: CGPoint(x: -2.8, y: 6.1), control: CGPoint(x: -0.6, y: 4.8))
+        path.addQuadCurve(to: CGPoint(x: 2.8, y: 6.1), control: CGPoint(x: 0, y: 5.5))
+        path.addQuadCurve(to: CGPoint(x: 0.4, y: 2.4), control: CGPoint(x: 0.6, y: 4.8))
+        path.addCurve(to: CGPoint(x: 5.5, y: 0.8), control1: CGPoint(x: 2.3, y: 4.6), control2: CGPoint(x: 5.5, y: 4))
+        path.addCurve(to: CGPoint(x: 0, y: -6.3), control1: CGPoint(x: 5.5, y: -1.7), control2: CGPoint(x: 1.4, y: -4))
+        return path
     }
 }
 
@@ -119,7 +168,7 @@ struct HandTable: View {
                     .foregroundStyle(Theme.tone(net))
             }
             .padding(.top, 12)
-            .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+            .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
             if !game.title.isEmpty {
                 Text(Ledger.formatPlayedAt(game.playedAt))
                     .font(.system(size: 13))

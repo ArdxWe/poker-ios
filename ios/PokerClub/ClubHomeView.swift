@@ -26,10 +26,10 @@ struct ClubHomeView: View {
                         } label: {
                             Text("New game")
                                 .font(.system(size: 17, weight: .bold))
-                                .foregroundStyle(Theme.white)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(Theme.felt)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .foregroundStyle(Theme.navy)
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(Theme.sand)
+                                .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                         .accessibilityIdentifier("new-game")
                         NavigationLink {
@@ -42,12 +42,12 @@ struct ClubHomeView: View {
                                 Spacer()
                                 Text(Ledger.savedPlayers(store.club?.games ?? []).isEmpty ? "None yet" : String(Ledger.savedPlayers(store.club?.games ?? []).count))
                                     .fontWeight(.bold)
-                                    .foregroundStyle(Theme.felt)
+                                    .foregroundStyle(Theme.sand)
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                             .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                         .accessibilityIdentifier("saved-players")
                         HStack {
@@ -59,7 +59,7 @@ struct ClubHomeView: View {
                             VStack(spacing: 8) {
                                 Text("♣")
                                     .font(.system(size: 36))
-                                    .foregroundStyle(Theme.felt)
+                                    .foregroundStyle(Theme.sand)
                                 Text("No games yet")
                                     .font(.system(size: 20, weight: .bold))
                                     .foregroundStyle(Theme.ink)
@@ -67,7 +67,7 @@ struct ClubHomeView: View {
                             .frame(maxWidth: .infinity)
                             .padding(32)
                             .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .clipShape(RoundedRectangle(cornerRadius: 22))
                         } else {
                             ranking
                             history
@@ -83,12 +83,9 @@ struct ClubHomeView: View {
                     .foregroundStyle(Theme.muted)
             }
         }
-        .background(Theme.paper)
+        .clubScreen()
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task { await store.refresh() }
         .alert("Remove game", isPresented: Binding(
             get: { pendingDelete != nil },
@@ -112,8 +109,8 @@ struct ClubHomeView: View {
     private var ranking: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Ranking")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.ink)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.sand)
             ForEach(Ledger.standings(games), id: \.name) { row in
                 HStack(spacing: 12) {
                     PlayerFace(name: row.name, src: store.photoFor(row.name))
@@ -139,9 +136,9 @@ struct ClubHomeView: View {
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Game history")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.ink)
+            Text("History")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.sand)
             ForEach(games) { game in
                 let title = game.title.isEmpty ? Ledger.formatPlayedAt(game.playedAt) : game.title
                 VStack(alignment: .leading, spacing: 2) {
@@ -164,7 +161,7 @@ struct ClubHomeView: View {
                     }
                 }
                 .padding(.top, 12)
-                .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+                .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
             }
         }
         .modifier(CardBackground())

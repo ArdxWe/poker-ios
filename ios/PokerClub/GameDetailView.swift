@@ -35,12 +35,9 @@ struct GameDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("Game")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .alert("Remove game", isPresented: $confirmRemove) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {

@@ -69,12 +69,9 @@ struct NewGameView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("New game")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item, let target = photoTarget else { return }
@@ -179,11 +176,11 @@ struct NewGameView: View {
                             update(player.id) { $0.buyIns += 1 }
                         }
                     }
-                    .foregroundStyle(Theme.felt)
+                    .foregroundStyle(Theme.sand)
                     .padding(.horizontal, 8)
                     .frame(height: 44)
                     .background(Theme.field)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line.opacity(0.7), lineWidth: 1))
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Left").font(.system(size: 13)).foregroundStyle(Theme.muted)
@@ -256,7 +253,7 @@ struct NewGameView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func alert(_ text: String) -> some View {

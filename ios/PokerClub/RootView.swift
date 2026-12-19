@@ -18,20 +18,22 @@ struct RootView: View {
                     DoorView()
                 }
             }
-            .background(Theme.paper.ignoresSafeArea())
+            .background(Theme.backdrop.ignoresSafeArea())
         }
-        .tint(Theme.felt)
+        .tint(Theme.sand)
+        .preferredColorScheme(.dark)
     }
 
     private var boot: some View {
         VStack(spacing: 8) {
-            Text("Poker Club")
-                .font(.system(size: 28, weight: .bold))
+            ClubCrest(size: 72)
+            Text("Poker")
+                .font(Theme.display(36))
             Text("Opening club…")
                 .opacity(0.8)
         }
-        .foregroundStyle(Theme.paper)
+        .foregroundStyle(Theme.ivory)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.feltDeep.ignoresSafeArea())
+        .background(Theme.backdrop.ignoresSafeArea())
     }
 }

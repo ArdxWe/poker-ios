@@ -41,12 +41,9 @@ struct SharedView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper)
+        .clubScreen()
         .navigationTitle("Shared")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.feltDeep, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task(id: ShareLoad(route: store.shareRoute, attempt: attempt)) {
             openId = nil
             game = nil
@@ -75,8 +72,8 @@ struct SharedView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Ranking")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.sand)
                 ForEach(Ledger.standings(games), id: \.name) { row in
                     HStack(spacing: 12) {
                         PlayerFace(name: row.name, src: photo(row.name))
@@ -92,15 +89,15 @@ struct SharedView: View {
             }
             .modifier(CardBackground())
             VStack(alignment: .leading, spacing: 12) {
-                Text("Game history")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                Text("History")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.sand)
                 ForEach(games) { item in
                     Button(item.title.isEmpty ? Ledger.formatPlayedAt(item.playedAt) : item.title) {
                         openId = item.id
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.felt)
+                    .foregroundStyle(Theme.sand)
                 }
             }
             .modifier(CardBackground())

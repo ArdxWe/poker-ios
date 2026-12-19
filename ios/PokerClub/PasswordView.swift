@@ -24,10 +24,11 @@ struct PasswordView: View {
                         .foregroundStyle(Theme.white)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("issued-password")
-                    QuietButton(label: copied ? "Copied" : "Copy") {
+                    SecondaryButton(label: copied ? "Copied" : "Copy", height: 52, radius: 22) {
                         UIPasteboard.general.string = store.issuedPassword ?? ""
                         copied = true
                     }
+                    .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(24)

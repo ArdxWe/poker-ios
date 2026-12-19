@@ -81,13 +81,12 @@ struct DoorView: View {
                     }
                     .accessibilityIdentifier(creating ? "create-club" : "join-club")
                     if !creating {
-                        QuietButton(label: legacy ? "Use a six-digit password" : "Use an older password") {
+                        SecondaryButton(label: legacy ? "Use a six-digit password" : "Use an older password", height: 52, radius: 22) {
                             legacy.toggle()
                             password = ""
                             message = ""
                             visible = false
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
                 .padding(.horizontal, 22)

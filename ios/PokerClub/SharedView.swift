@@ -17,9 +17,9 @@ struct SharedView: View {
                     Text(note)
                         .foregroundStyle(Theme.muted)
                     if status == "offline" {
-                        QuietButton(label: "Try again") { attempt += 1 }
+                        SecondaryButton(label: "Try again", height: 52, radius: 22) { attempt += 1 }
                     }
-                    QuietButton(label: "Open club") { store.shareRoute = nil }
+                    SecondaryButton(label: "Open club", height: 52, radius: 22) { store.shareRoute = nil }
                 } else {
                     if let clubName {
                         Text(clubName)
@@ -28,13 +28,13 @@ struct SharedView: View {
                     }
                     if let shown = shownGame {
                         if openId != nil {
-                            QuietButton(label: "Back") { openId = nil }
+                            SecondaryButton(label: "Back", height: 52, radius: 22) { openId = nil }
                         }
                         HandTable(game: shown, photoFor: photo)
                     } else if status == "club" {
                         clubShare
                     }
-                    QuietButton(label: "Open club") { store.shareRoute = nil }
+                    SecondaryButton(label: "Open club", height: 52, radius: 22) { store.shareRoute = nil }
                 }
             }
             .padding(20)

@@ -118,7 +118,7 @@ struct NewGameView: View {
                     }
                 }
             }
-            HStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 Button {
                     photoTarget = .draft
                     pickingPhoto = true
@@ -130,7 +130,7 @@ struct NewGameView: View {
                     .textFieldStyle(ClubFieldStyle())
                     .accessibilityIdentifier("player-name")
                     .onSubmit { seat(draftName, avatar: draftAvatar) }
-                PrimaryButton(label: "Add", disabled: draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                PrimaryButton(label: "Add", disabled: draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, height: 48) {
                     seat(draftName, avatar: draftAvatar)
                 }
                 .accessibilityIdentifier("add-player")
@@ -144,7 +144,7 @@ struct NewGameView: View {
     private func playerCard(_ player: Player) -> some View {
         let net = hasBuyIn ? Ledger.playerNet(player, oneBuyIn: oneBuyIn) : nil
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 Button {
                     photoTarget = .player(player.id)
                     pickingPhoto = true
@@ -157,6 +157,7 @@ struct NewGameView: View {
                 QuietButton(label: "Remove", destructive: true) {
                     session.players.removeAll { $0.id == player.id }
                 }
+                .frame(width: 84)
             }
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -178,7 +179,7 @@ struct NewGameView: View {
                     }
                     .foregroundStyle(Theme.sand)
                     .padding(.horizontal, 8)
-                    .frame(height: 44)
+                    .frame(height: 48)
                     .background(Theme.field)
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line.opacity(0.7), lineWidth: 1))
                 }
@@ -193,7 +194,7 @@ struct NewGameView: View {
                     Text(net.map(Ledger.formatSigned) ?? "—")
                         .font(.system(size: 17, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.tone(net))
-                        .frame(height: 44, alignment: .leading)
+                        .frame(height: 48, alignment: .leading)
                 }
             }
         }
@@ -218,28 +219,26 @@ struct NewGameView: View {
             TextField("", text: $gameName)
                 .textFieldStyle(ClubFieldStyle())
                 .accessibilityIdentifier("game-name")
-            HStack {
-                Spacer()
-                QuietButton(label: "Cancel") { naming = false }
+            HStack(spacing: 10) {
+                SecondaryButton(label: "Cancel", height: 52, radius: 22) { naming = false }
+                    .frame(width: 108)
                 PrimaryButton(label: saving ? "Saving…" : (balanceMessage.isEmpty ? "Save" : "Save anyway"), disabled: !ready || saving) {
                     Task { await save() }
                 }
                 .accessibilityIdentifier("save-game")
-                .frame(width: 160)
             }
         }
         .modifier(CardBackground())
     }
 
     private var actions: some View {
-        HStack {
-            Spacer()
-            QuietButton(label: "Clear", disabled: session.players.isEmpty) {
+        HStack(spacing: 10) {
+            SecondaryButton(label: "Clear", disabled: session.players.isEmpty, height: 52, radius: 22) {
                 session.players = []
             }
+            .frame(width: 108)
             PrimaryButton(label: "Record", disabled: !ready) { naming = true }
                 .accessibilityIdentifier("record-game")
-                .frame(width: 120)
         }
     }
 

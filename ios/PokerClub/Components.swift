@@ -4,6 +4,7 @@ import UIKit
 struct PrimaryButton: View {
     var label: String
     var disabled = false
+    var height: CGFloat = 52
     var action: () -> Void
 
     var body: some View {
@@ -14,9 +15,9 @@ struct PrimaryButton: View {
             Text(label)
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.navy)
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: height)
                 .background(Theme.sand)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: 22))
         }
         .disabled(disabled)
         .opacity(disabled ? 0.42 : 1)
@@ -36,6 +37,28 @@ struct QuietButton: View {
                 .foregroundStyle(destructive ? Theme.danger : Theme.sand)
                 .frame(minHeight: 44)
                 .padding(.horizontal, 10)
+        }
+        .disabled(disabled)
+        .opacity(disabled ? 0.42 : 1)
+    }
+}
+
+struct SecondaryButton: View {
+    var label: String
+    var destructive = false
+    var disabled = false
+    var height: CGFloat = 48
+    var radius: CGFloat = 16
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(destructive ? Theme.danger : Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background(Theme.field)
+                .clipShape(RoundedRectangle(cornerRadius: radius))
         }
         .disabled(disabled)
         .opacity(disabled ? 0.42 : 1)

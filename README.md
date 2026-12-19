@@ -1,4 +1,4 @@
-# Homepoker for iOS
+# HomePoker for iOS
 
 Native SwiftUI app for the [Poker Club](https://ardxwe-table.netlify.app/) chip ledger. It records who bought in, how many chips they left with, and how that ranks over time. Club data stays on the existing website API. The same six-digit password opens a club on the phone and in the browser.
 

@@ -27,7 +27,7 @@ struct RootView: View {
     private var boot: some View {
         VStack(spacing: 8) {
             ClubCrest(size: 72)
-            Text("Homepoker")
+            Text("HomePoker")
                 .font(Theme.display(36))
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)

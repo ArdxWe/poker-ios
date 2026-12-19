@@ -19,9 +19,11 @@ struct DoorView: View {
             VStack(spacing: 0) {
                 VStack(spacing: 4) {
                     ClubCrest(size: 78)
-                    Text("Poker")
+                    Text("Homepoker")
                         .font(Theme.display(44))
                         .foregroundStyle(Theme.ivory)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text("A little luck, a lot of laughter.")
                         .font(Theme.display(18))
                         .foregroundStyle(Color(hex: 0xFFF9F0))

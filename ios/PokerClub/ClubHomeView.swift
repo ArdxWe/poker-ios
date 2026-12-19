@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
+    var onNewGame: () -> Void
     @State private var notice = ""
     @State private var pendingDelete: Game?
 
@@ -21,9 +22,7 @@ struct ClubHomeView: View {
                         if !notice.isEmpty {
                             Text(notice).foregroundStyle(Theme.muted)
                         }
-                        NavigationLink {
-                            NewGameView()
-                        } label: {
+                        Button(action: onNewGame) {
                             Text("New game")
                                 .font(.system(size: 17, weight: .bold))
                                 .foregroundStyle(Theme.navy)
@@ -32,24 +31,6 @@ struct ClubHomeView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                         .accessibilityIdentifier("new-game")
-                        NavigationLink {
-                            SavedPlayersView()
-                        } label: {
-                            HStack {
-                                Text("Saved players")
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundStyle(Theme.ink)
-                                Spacer()
-                                Text(Ledger.savedPlayers(store.club?.games ?? []).isEmpty ? "None yet" : String(Ledger.savedPlayers(store.club?.games ?? []).count))
-                                    .fontWeight(.bold)
-                                    .foregroundStyle(Theme.sand)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 14)
-                            .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 22))
-                        }
-                        .accessibilityIdentifier("saved-players")
                         HStack(spacing: 10) {
                             SecondaryButton(label: "Share", height: 52, radius: 22) { Task { await share(await store.shareClub()) } }
                             SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }

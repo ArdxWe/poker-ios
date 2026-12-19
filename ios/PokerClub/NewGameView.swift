@@ -157,7 +157,7 @@ struct NewGameView: View {
                 QuietButton(label: "Remove", destructive: true) {
                     session.players.removeAll { $0.id == player.id }
                 }
-                .frame(width: 84)
+                .fixedSize(horizontal: true, vertical: false)
             }
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {

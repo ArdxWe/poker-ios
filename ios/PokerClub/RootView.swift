@@ -4,22 +4,20 @@ struct RootView: View {
     @EnvironmentObject private var store: ClubStore
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if store.shareRoute != nil {
-                    SharedView()
-                } else if store.status == .booting {
-                    boot
-                } else if store.issuedPassword != nil {
-                    PasswordView()
-                } else if store.status == .ready {
-                    ClubHomeView()
-                } else {
-                    DoorView()
-                }
+        Group {
+            if store.shareRoute != nil {
+                NavigationStack { SharedView() }
+            } else if store.status == .booting {
+                boot
+            } else if store.issuedPassword != nil {
+                NavigationStack { PasswordView() }
+            } else if store.status == .ready {
+                ClubTabsView()
+            } else {
+                NavigationStack { DoorView() }
             }
-            .background(Theme.backdrop.ignoresSafeArea())
         }
+        .background(Theme.backdrop.ignoresSafeArea())
         .tint(Theme.sand)
         .preferredColorScheme(.dark)
     }

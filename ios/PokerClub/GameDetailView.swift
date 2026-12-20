@@ -7,27 +7,16 @@ struct GameDetailView: View {
     @State private var notice = ""
     @State private var confirmRemove = false
 
+    private var game: Game? {
+        store.club?.games.first { $0.id == gameId }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let game = store.club?.games.first(where: { $0.id == gameId }) {
+                if let game {
                     HandTable(game: game, photoFor: store.photoFor)
-                    if !notice.isEmpty {
-                        Text(notice).foregroundStyle(Theme.muted)
-                    }
-                    HStack(spacing: 10) {
-                        SecondaryButton(label: "Share", height: 52, radius: 22) {
-                            Task {
-                                guard let url = await store.shareGame(game.id) else {
-                                    notice = "Could not create a share link."
-                                    return
-                                }
-                                SharePresenter.present(url)
-                                notice = "Link copied."
-                            }
-                        }
-                        SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
-                    }
+                    SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                 } else {
                     Text("This game is not in the club.")
                         .foregroundStyle(Theme.muted)
@@ -40,6 +29,22 @@ struct GameDetailView: View {
         .clubScreen()
         .navigationTitle("Game")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let game {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareButton(label: "Share game", notice: $notice) {
+                        await store.shareGame(game.id)
+                    }
+                    .accessibilityIdentifier("share-game")
+                }
+            }
+        }
+        .alert(notice, isPresented: Binding(
+            get: { !notice.isEmpty },
+            set: { if !$0 { notice = "" } }
+        )) {
+            Button("OK", role: .cancel) { notice = "" }
+        }
         .alert("Remove game", isPresented: $confirmRemove) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
@@ -52,7 +57,6 @@ struct GameDetailView: View {
                 }
             }
         } message: {
-            let game = store.club?.games.first(where: { $0.id == gameId })
             let title = game.map { $0.title.isEmpty ? Ledger.formatPlayedAt($0.playedAt) : $0.title } ?? ""
             Text("Remove \(title)?")
         }

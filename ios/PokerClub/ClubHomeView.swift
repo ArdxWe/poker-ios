@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
-    @State private var notice = ""
+    @State private var shareNotice = ""
     @State private var pendingDelete: Game?
 
     private var games: [Game] {
@@ -18,42 +18,7 @@ struct ClubHomeView: View {
                             Text("Could not reach the server. Showing the last saved games.")
                                 .foregroundStyle(Theme.muted)
                         }
-                        if !notice.isEmpty {
-                            Text(notice).foregroundStyle(Theme.muted)
-                        }
-                        NavigationLink {
-                            NewGameView()
-                        } label: {
-                            Text("New game")
-                                .font(.system(size: 17, weight: .bold))
-                                .foregroundStyle(Theme.navy)
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                                .background(Theme.sand)
-                                .clipShape(RoundedRectangle(cornerRadius: 22))
-                        }
-                        .accessibilityIdentifier("new-game")
-                        NavigationLink {
-                            SavedPlayersView()
-                        } label: {
-                            HStack {
-                                Text("Saved players")
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundStyle(Theme.ink)
-                                Spacer()
-                                Text(Ledger.savedPlayers(store.club?.games ?? []).isEmpty ? "None yet" : String(Ledger.savedPlayers(store.club?.games ?? []).count))
-                                    .fontWeight(.bold)
-                                    .foregroundStyle(Theme.sand)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 14)
-                            .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 22))
-                        }
-                        .accessibilityIdentifier("saved-players")
-                        HStack(spacing: 10) {
-                            SecondaryButton(label: "Share", height: 52, radius: 22) { Task { await share(await store.shareClub()) } }
-                            SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }
-                        }
+                        SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }
                         if games.isEmpty {
                             VStack(spacing: 8) {
                                 Text("♣")
@@ -77,6 +42,14 @@ struct ClubHomeView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .navigationTitle(club.name)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ShareButton(label: "Share club", notice: $shareNotice) {
+                            await store.shareClub()
+                        }
+                        .accessibilityIdentifier("share-club")
+                    }
+                }
             } else {
                 Text("Opening club…")
                     .foregroundStyle(Theme.muted)
@@ -86,6 +59,12 @@ struct ClubHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .task { await store.refresh() }
+        .alert(shareNotice, isPresented: Binding(
+            get: { !shareNotice.isEmpty },
+            set: { if !$0 { shareNotice = "" } }
+        )) {
+            Button("OK", role: .cancel) { shareNotice = "" }
+        }
         .alert("Remove game", isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
@@ -96,7 +75,7 @@ struct ClubHomeView: View {
                 pendingDelete = nil
                 Task {
                     if await store.deleteGame(game.id) != .ok {
-                        notice = "Could not remove that game."
+                        shareNotice = "Could not remove that game."
                     }
                 }
             }
@@ -157,23 +136,16 @@ struct ClubHomeView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    QuietButton(label: "Share") { Task { await share(await store.shareGame(game.id)) } }
                     QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
+                    ShareButton(label: "Share \(title)", notice: $shareNotice) {
+                        await store.shareGame(game.id)
+                    }
+                    .accessibilityIdentifier("share-game-\(game.id)")
                 }
                 .padding(.top, 8)
                 .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
             }
         }
         .modifier(CardBackground())
-    }
-
-    private func share(_ url: String?) async {
-        notice = ""
-        guard let url else {
-            notice = "Could not create a share link."
-            return
-        }
-        SharePresenter.present(url)
-        notice = "Link copied."
     }
 }

@@ -6,26 +6,50 @@ enum ClubTab: Hashable {
     case newGame
 }
 
+private struct TabBarHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 58
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        let next = nextValue()
+        if next > 0 { value = next }
+    }
+}
+
 struct ClubTabsView: View {
     @State private var tab: ClubTab = .club
     @State private var newGameReset = 0
+    @State private var tabBarHeight: CGFloat = 58
 
     var body: some View {
         ZStack {
-            tabPage(.club) { ClubHomeView() }
-            tabPage(.players) { SavedPlayersView() }
-            tabPage(.newGame) { NewGameView(resetToken: newGameReset) }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(spacing: 0) {
-                tabButton(.club, "Club", icon: "suit.spade.fill", id: "tab-club")
-                tabButton(.players, "Players", icon: "person.2.fill", id: "tab-players")
-                tabButton(.newGame, "New game", icon: "plus.circle.fill", id: "tab-new-game")
+            ZStack {
+                tabPage(.club) { ClubHomeView() }
+                tabPage(.players) { SavedPlayersView() }
+                tabPage(.newGame) { NewGameView(resetToken: newGameReset) }
             }
-            .background(Theme.navy, ignoresSafeAreaEdges: .bottom)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isTabBar)
+            .safeAreaPadding(.bottom, tabBarHeight)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                HStack(spacing: 0) {
+                    tabButton(.club, "Club", icon: "suit.spade.fill", id: "tab-club")
+                    tabButton(.players, "Players", icon: "person.2.fill", id: "tab-players")
+                    tabButton(.newGame, "New game", icon: "plus.circle.fill", id: "tab-new-game")
+                }
+                .background(Theme.navy, ignoresSafeAreaEdges: .bottom)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: TabBarHeightKey.self, value: proxy.size.height)
+                    }
+                )
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isTabBar)
+            }
             .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
+        .onPreferenceChange(TabBarHeightKey.self) { height in
+            if abs(tabBarHeight - height) > 0.5 {
+                tabBarHeight = height
+            }
         }
     }
 

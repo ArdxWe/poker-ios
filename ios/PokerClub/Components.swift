@@ -202,6 +202,23 @@ struct HandTable: View {
     }
 }
 
+struct ShareButton: View {
+    let label: String
+    @Binding var notice: String
+    let content: () async -> ShareContent?
+
+    var body: some View {
+        Button {
+            Task { notice = SharePresenter.present(await content()) }
+        } label: {
+            Label(label, systemImage: "arrowshape.turn.up.right")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+    }
+}
+
 enum SharePresenter {
     static func present(_ content: ShareContent?) -> String {
         guard let content else { return "Could not create a share link." }

@@ -47,10 +47,8 @@ struct ClubHomeView: View {
                 .navigationTitle(club.name)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            Task { notice = SharePresenter.present(await store.shareClub()) }
-                        } label: {
-                            Label("Share club", systemImage: "arrow.up.right")
+                        ShareButton(label: "Share club", notice: $notice) {
+                            await store.shareClub()
                         }
                         .accessibilityIdentifier("share-club")
                     }
@@ -135,10 +133,11 @@ struct ClubHomeView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    QuietButton(label: "Share") {
-                        Task { notice = SharePresenter.present(await store.shareGame(game.id)) }
-                    }
                     QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
+                    ShareButton(label: "Share \(title)", notice: $notice) {
+                        await store.shareGame(game.id)
+                    }
+                    .accessibilityIdentifier("share-game-\(game.id)")
                 }
                 .padding(.top, 8)
                 .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }

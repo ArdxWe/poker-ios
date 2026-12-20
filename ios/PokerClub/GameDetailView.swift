@@ -16,9 +16,6 @@ struct GameDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let game {
                     HandTable(game: game, photoFor: store.photoFor)
-                    if !notice.isEmpty {
-                        Text(notice).foregroundStyle(Theme.muted)
-                    }
                     SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                 } else {
                     Text("This game is not in the club.")
@@ -41,6 +38,12 @@ struct GameDetailView: View {
                     .accessibilityIdentifier("share-game")
                 }
             }
+        }
+        .alert(notice, isPresented: Binding(
+            get: { !notice.isEmpty },
+            set: { if !$0 { notice = "" } }
+        )) {
+            Button("OK", role: .cancel) { notice = "" }
         }
         .alert("Remove game", isPresented: $confirmRemove) {
             Button("Cancel", role: .cancel) {}

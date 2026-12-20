@@ -11,24 +11,10 @@ struct ClubTabsView: View {
     @State private var newGameReset = 0
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack {
-                ClubHomeView()
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .tag(ClubTab.club)
-
-            NavigationStack {
-                SavedPlayersView()
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .tag(ClubTab.players)
-
-            NavigationStack {
-                NewGameView(resetToken: newGameReset)
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .tag(ClubTab.newGame)
+        ZStack {
+            tabPage(.club) { ClubHomeView() }
+            tabPage(.players) { SavedPlayersView() }
+            tabPage(.newGame) { NewGameView(resetToken: newGameReset) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: 0) {
@@ -39,7 +25,18 @@ struct ClubTabsView: View {
             .background(Theme.navy, ignoresSafeAreaEdges: .bottom)
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isTabBar)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         }
+    }
+
+    private func tabPage<Content: View>(_ item: ClubTab, @ViewBuilder content: () -> Content) -> some View {
+        NavigationStack {
+            content()
+        }
+        .opacity(tab == item ? 1 : 0)
+        .allowsHitTesting(tab == item)
+        .accessibilityHidden(tab != item)
+        .zIndex(tab == item ? 1 : 0)
     }
 
     private func tabButton(_ item: ClubTab, _ title: LocalizedStringKey, icon: String, id: String) -> some View {

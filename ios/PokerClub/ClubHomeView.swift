@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
-    @State private var notice = ""
+    @State private var shareNotice = ""
     @State private var pendingDelete: Game?
 
     private var games: [Game] {
@@ -17,9 +17,6 @@ struct ClubHomeView: View {
                         if store.offline {
                             Text("Could not reach the server. Showing the last saved games.")
                                 .foregroundStyle(Theme.muted)
-                        }
-                        if !notice.isEmpty {
-                            Text(notice).foregroundStyle(Theme.muted)
                         }
                         SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }
                         if games.isEmpty {
@@ -47,7 +44,7 @@ struct ClubHomeView: View {
                 .navigationTitle(club.name)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        ShareButton(label: "Share club", notice: $notice) {
+                        ShareButton(label: "Share club", notice: $shareNotice) {
                             await store.shareClub()
                         }
                         .accessibilityIdentifier("share-club")
@@ -62,6 +59,12 @@ struct ClubHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .task { await store.refresh() }
+        .alert(shareNotice, isPresented: Binding(
+            get: { !shareNotice.isEmpty },
+            set: { if !$0 { shareNotice = "" } }
+        )) {
+            Button("OK", role: .cancel) { shareNotice = "" }
+        }
         .alert("Remove game", isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
@@ -72,7 +75,7 @@ struct ClubHomeView: View {
                 pendingDelete = nil
                 Task {
                     if await store.deleteGame(game.id) != .ok {
-                        notice = "Could not remove that game."
+                        shareNotice = "Could not remove that game."
                     }
                 }
             }
@@ -134,7 +137,7 @@ struct ClubHomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
-                    ShareButton(label: "Share \(title)", notice: $notice) {
+                    ShareButton(label: "Share \(title)", notice: $shareNotice) {
                         await store.shareGame(game.id)
                     }
                     .accessibilityIdentifier("share-game-\(game.id)")

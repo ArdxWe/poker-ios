@@ -116,6 +116,33 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(Ledger.formatSigned(0), "0")
     }
 
+    #if DEBUG
+    func testDemoSharesOnlyRankedResults() {
+        XCTAssertEqual(ShareContent.clubSummary(MockClub.record), .summary("""
+        Friday night · Ranking
+        HomePoker Demo
+
+        1. Wei  +160
+        2. Mei  +60
+        3. Lin  +30
+        4. Jun  0
+        5. Hao  −250
+        """))
+    }
+
+    func testDemoGameShareUsesOnlyTheSelectedGame() {
+        let game = MockClub.record.games[0]
+        XCTAssertEqual(ShareContent.gameSummary(game), .summary("""
+        Friday night · \(Ledger.formatPlayedAt(game.playedAt))
+        HomePoker Demo
+
+        Wei  +220
+        Hao  −100
+        Lin  −120
+        """))
+    }
+    #endif
+
     func testShareLinksMatchTheWebsiteHash() {
         XCTAssertEqual(Links.sharePageURL(kind: "game", shareId: "Abcd1234abcd_-90", origin: "https://example.com"), "https://example.com/#s=Abcd1234abcd_-90")
         XCTAssertEqual(Links.sharePageURL(kind: "club", shareId: "Abcd1234abcd_-90", origin: "https://example.com"), "https://example.com/#cs=Abcd1234abcd_-90")

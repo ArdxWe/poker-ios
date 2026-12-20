@@ -13,37 +13,62 @@ struct ClubTabsView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                ClubHomeView(onNewGame: {
-                    newGameReset += 1
-                    tab = .newGame
-                })
+                ClubHomeView()
             }
-            .tabItem {
-                Label("Club", systemImage: "suit.spade.fill")
-            }
+            .toolbar(.hidden, for: .tabBar)
             .tag(ClubTab.club)
-            .accessibilityIdentifier("tab-club")
 
             NavigationStack {
                 SavedPlayersView()
             }
-            .tabItem {
-                Label("Players", systemImage: "person.2.fill")
-            }
+            .toolbar(.hidden, for: .tabBar)
             .tag(ClubTab.players)
-            .accessibilityIdentifier("tab-players")
 
             NavigationStack {
                 NewGameView(resetToken: newGameReset)
             }
-            .tabItem {
-                Label("New game", systemImage: "plus.circle.fill")
-            }
+            .toolbar(.hidden, for: .tabBar)
             .tag(ClubTab.newGame)
-            .accessibilityIdentifier("tab-new-game")
         }
-        .toolbarBackground(Theme.navy, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(.dark, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 0) {
+                tabButton(.club, "Club", icon: "suit.spade.fill", id: "tab-club")
+                tabButton(.players, "Players", icon: "person.2.fill", id: "tab-players")
+                tabButton(.newGame, "New game", icon: "plus.circle.fill", id: "tab-new-game")
+            }
+            .background(Theme.navy, ignoresSafeAreaEdges: .bottom)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
+        }
+    }
+
+    private func tabButton(_ item: ClubTab, _ title: LocalizedStringKey, icon: String, id: String) -> some View {
+        let selected = tab == item
+        return Button {
+            if item == .newGame {
+                newGameReset += 1
+            }
+            tab = item
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 21))
+                    .frame(height: 24)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(selected ? Theme.sand : Theme.line)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .contentShape(Rectangle())
+            .overlay(alignment: .top) {
+                if selected {
+                    Capsule().fill(Theme.sand).frame(width: 36, height: 3)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -226,23 +226,30 @@ final class ClubStore: ObservableObject {
         }
     }
 
-    func shareGame(_ gameId: String) async -> String? {
+    func shareGame(_ gameId: String) async -> ShareContent? {
+        if mocked {
+            guard let game = club?.games.first(where: { $0.id == gameId }) else { return nil }
+            return .gameSummary(game)
+        }
         guard let token = sessionToken else { return nil }
         do {
             let result: ShareCreateResponse = try await APIClient.post(ShareGameBody(token: token, gameId: gameId))
             guard result.ok, let shareId = result.shareId else { return nil }
-            return Links.sharePageURL(kind: "game", shareId: shareId)
+            return .link(Links.sharePageURL(kind: "game", shareId: shareId))
         } catch {
             return nil
         }
     }
 
-    func shareClub() async -> String? {
+    func shareClub() async -> ShareContent? {
+        if mocked, let club {
+            return .clubSummary(club)
+        }
         guard let token = sessionToken else { return nil }
         do {
             let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
             guard result.ok, let shareId = result.shareId else { return nil }
-            return Links.sharePageURL(kind: "club", shareId: shareId)
+            return .link(Links.sharePageURL(kind: "club", shareId: shareId))
         } catch {
             return nil
         }

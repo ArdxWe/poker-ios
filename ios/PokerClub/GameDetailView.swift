@@ -17,14 +17,7 @@ struct GameDetailView: View {
                     }
                     HStack(spacing: 10) {
                         SecondaryButton(label: "Share", height: 52, radius: 22) {
-                            Task {
-                                guard let url = await store.shareGame(game.id) else {
-                                    notice = "Could not create a share link."
-                                    return
-                                }
-                                SharePresenter.present(url)
-                                notice = "Link copied."
-                            }
+                            Task { notice = SharePresenter.present(await store.shareGame(game.id)) }
                         }
                         SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                     }

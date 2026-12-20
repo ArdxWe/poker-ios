@@ -203,18 +203,29 @@ struct HandTable: View {
 }
 
 enum SharePresenter {
-    static func present(_ url: String) {
-        UIPasteboard.general.string = url
+    static func present(_ content: ShareContent?) -> String {
+        guard let content else { return "Could not create a share link." }
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
             ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
-              var presenter = window.rootViewController else { return }
+              var presenter = window.rootViewController else { return "Could not open the share sheet." }
         while let presented = presenter.presentedViewController {
             presenter = presented
         }
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let item: String
+        let notice: String
+        switch content {
+        case .link(let url):
+            UIPasteboard.general.string = url
+            item = url
+            notice = "Link copied."
+        case .summary(let text):
+            item = text
+            notice = ""
+        }
+        let controller = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         if let popover = controller.popoverPresentationController {
             popover.sourceView = presenter.view
             popover.sourceRect = CGRect(
@@ -226,5 +237,6 @@ enum SharePresenter {
             popover.permittedArrowDirections = []
         }
         presenter.present(controller, animated: true)
+        return notice
     }
 }

@@ -3,7 +3,9 @@ import SwiftUI
 struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
     @State private var shareNotice = ""
+    @State private var removeErrorId: String?
     @State private var pendingDelete: Game?
+    @State private var confirmSwitch = false
 
     private var games: [Game] {
         (store.club?.games ?? []).sorted { $0.playedAt > $1.playedAt }
@@ -18,7 +20,7 @@ struct ClubHomeView: View {
                             Text("Could not reach the server. Showing the last saved games.")
                                 .foregroundStyle(Theme.muted)
                         }
-                        SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }
+                        SecondaryButton(label: "Switch club", height: 52, radius: 22) { confirmSwitch = true }
                         if games.isEmpty {
                             VStack(spacing: 8) {
                                 Text("♣")
@@ -59,11 +61,22 @@ struct ClubHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .task { await store.refresh() }
+        .onChange(of: games.map(\.id)) { _, ids in
+            if let removeErrorId, !ids.contains(removeErrorId) {
+                self.removeErrorId = nil
+            }
+        }
         .alert(shareNotice, isPresented: Binding(
             get: { !shareNotice.isEmpty },
             set: { if !$0 { shareNotice = "" } }
         )) {
             Button("OK", role: .cancel) { shareNotice = "" }
+        }
+        .alert("Switch club?", isPresented: $confirmSwitch) {
+            Button("Cancel", role: .cancel) {}
+            Button("Switch club", role: .destructive) { store.signOut() }
+        } message: {
+            Text("You will need the club password to open it again.")
         }
         .alert("Remove game", isPresented: Binding(
             get: { pendingDelete != nil },
@@ -74,8 +87,11 @@ struct ClubHomeView: View {
                 guard let game = pendingDelete else { return }
                 pendingDelete = nil
                 Task {
+                    store.holdRemoval()
+                    defer { store.releaseRemoval() }
+                    removeErrorId = nil
                     if await store.deleteGame(game.id) != .ok {
-                        shareNotice = "Could not remove that game."
+                        removeErrorId = game.id
                     }
                 }
             }
@@ -119,28 +135,37 @@ struct ClubHomeView: View {
                 .foregroundStyle(Theme.sand)
             ForEach(games) { game in
                 let title = game.title.isEmpty ? Ledger.formatPlayedAt(game.playedAt) : game.title
-                HStack(alignment: .center, spacing: 4) {
-                    NavigationLink {
-                        GameDetailView(gameId: game.id)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(title)
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .lineLimit(1)
-                            if !game.title.isEmpty {
-                                Text(Ledger.formatPlayedAt(game.playedAt))
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center, spacing: 4) {
+                        NavigationLink {
+                            GameDetailView(gameId: game.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(title)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(Theme.ink)
+                                    .lineLimit(1)
+                                if !game.title.isEmpty {
+                                    Text(Ledger.formatPlayedAt(game.playedAt))
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(Theme.muted)
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
+                        ShareButton(label: "Share \(title)", notice: $shareNotice, stillValid: {
+                            store.club?.games.contains(where: { $0.id == game.id }) == true
+                        }) {
+                            await store.shareGame(game.id)
+                        }
+                        .accessibilityIdentifier("share-game-\(game.id)")
                     }
-                    QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
-                    ShareButton(label: "Share \(title)", notice: $shareNotice) {
-                        await store.shareGame(game.id)
+                    if removeErrorId == game.id {
+                        Text("Could not remove that game.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.danger)
                     }
-                    .accessibilityIdentifier("share-game-\(game.id)")
                 }
                 .padding(.top, 8)
                 .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }

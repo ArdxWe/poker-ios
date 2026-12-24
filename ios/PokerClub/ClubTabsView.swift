@@ -15,6 +15,7 @@ private struct TabBarHeightKey: PreferenceKey {
 }
 
 struct ClubTabsView: View {
+    @EnvironmentObject private var store: ClubStore
     @State private var tab: ClubTab = .club
     @State private var newGameReset = 0
     @State private var tabBarHeight: CGFloat = 58
@@ -50,6 +51,9 @@ struct ClubTabsView: View {
             if abs(tabBarHeight - height) > 0.5 {
                 tabBarHeight = height
             }
+        }
+        .onChange(of: tab) { _, _ in
+            Task { await store.refresh() }
         }
     }
 

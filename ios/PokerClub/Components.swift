@@ -168,7 +168,7 @@ struct HandTable: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
-                        Text("\(player.buyIns) buy-ins · \(Ledger.formatAmount(player.left)) left")
+                        Text("\(Ledger.buyInLabel(player.buyIns)) · \(Ledger.formatAmount(player.left)) left")
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.muted)
                     }
@@ -205,42 +205,90 @@ struct HandTable: View {
 struct ShareButton: View {
     let label: String
     @Binding var notice: String
+    var stillValid: () -> Bool = { true }
     let content: () async -> ShareContent?
+    @EnvironmentObject private var store: ClubStore
+    @State private var busy = false
 
     var body: some View {
         Button {
-            Task { notice = SharePresenter.present(await content()) }
+            guard let epoch = store.beginShare() else { return }
+            let seen = store.sessionGeneration
+            busy = true
+            Task {
+                let shared = await content()
+                defer {
+                    busy = false
+                    store.endShare(epoch)
+                }
+                guard store.sessionMatches(seen), store.status == .ready, stillValid() else { return }
+                let message = await SharePresenter.present(shared, isBusy: { store.removing }) {
+                    store.sessionMatches(seen) && store.status == .ready && stillValid()
+                }
+                if notice.isEmpty, !message.isEmpty {
+                    notice = message
+                }
+            }
         } label: {
-            Label(label, systemImage: "arrowshape.turn.up.right")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            Group {
+                if busy {
+                    ProgressView()
+                } else {
+                    Label(label, systemImage: "arrowshape.turn.up.right")
+                        .labelStyle(.iconOnly)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .disabled(store.sharing || busy)
+        .accessibilityLabel(busy ? "Creating share link" : label)
     }
 }
 
 enum SharePresenter {
-    static func present(_ content: ShareContent?) -> String {
+    @MainActor
+    static func present(
+        _ content: ShareContent?,
+        isBusy: @escaping () -> Bool = { false },
+        isCurrent: @escaping () -> Bool = { true }
+    ) async -> String {
+        guard isCurrent() else { return "" }
         guard let content else { return "Could not create a share link." }
-        guard let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })
-            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
-              var presenter = window.rootViewController else { return "Could not open the share sheet." }
+        for _ in 0..<150 {
+            guard isCurrent() else { return "" }
+            guard let root = currentRoot() else { return "Could not open the share sheet." }
+            if alertIsPresented(from: root) || isBusy() {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                continue
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard isCurrent() else { return "" }
+            guard let settled = currentRoot() else { return "Could not open the share sheet." }
+            if alertIsPresented(from: settled) || isBusy() { continue }
+            break
+        }
+        guard isCurrent() else { return "" }
+        guard let root = currentRoot() else { return "Could not open the share sheet." }
+        if isBusy() {
+            return "Wait for the removal to finish, then share again."
+        }
+        if alertIsPresented(from: root) {
+            return "Close the open dialog, then share again."
+        }
+        var presenter = root
         while let presented = presenter.presentedViewController {
+            if presented is UIActivityViewController { return "" }
+            if presented is UIAlertController { return "Close the open dialog, then share again." }
             presenter = presented
         }
         let item: String
-        let notice: String
         switch content {
         case .link(let url):
             UIPasteboard.general.string = url
             item = url
-            notice = "Link copied."
         case .summary(let text):
             item = text
-            notice = ""
         }
         let controller = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         if let popover = controller.popoverPresentationController {
@@ -254,6 +302,26 @@ enum SharePresenter {
             popover.permittedArrowDirections = []
         }
         presenter.present(controller, animated: true)
-        return notice
+        return ""
+    }
+
+    @MainActor
+    private static func currentRoot() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+        let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+        return window?.rootViewController
+    }
+
+    @MainActor
+    private static func alertIsPresented(from root: UIViewController) -> Bool {
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            if presented is UIAlertController { return true }
+            presenter = presented
+        }
+        return false
     }
 }

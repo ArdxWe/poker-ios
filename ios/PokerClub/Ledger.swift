@@ -34,6 +34,50 @@ enum Ledger {
         return "0"
     }
 
+    static func buyInLabel(_ count: Int) -> String {
+        count == 1 ? "1 buy-in" : "\(count) buy-ins"
+    }
+
+    static func hasDuplicateNames(_ players: [Player]) -> Bool {
+        var seen = Set<String>()
+        for player in players {
+            let key = nameKey(player.name)
+            guard !key.isEmpty else { continue }
+            if !seen.insert(key).inserted { return true }
+        }
+        return false
+    }
+
+    static let pendingLifetime: TimeInterval = 90
+
+    static func pendingAlive(until: TimeInterval, now: TimeInterval) -> Bool {
+        until > now
+    }
+
+    static func shouldRetryClubShare(reason: String?, localGameCount: Int) -> Bool {
+        reason == "empty" && localGameCount > 0
+    }
+
+    static func applyingPending(club: ClubRecord, saved: [Game], deleted: Set<String>) -> ClubRecord {
+        var next = club
+        var games = club.games.filter { !deleted.contains($0.id) }
+        for game in saved where !deleted.contains(game.id) && !games.contains(where: { $0.id == game.id }) {
+            games.insert(game, at: 0)
+        }
+        next.games = games
+        return next
+    }
+
+    static func applyingAvatars(server: [String: String]?, pending: [String: String]) -> [String: String] {
+        var avatars = Avatar.readMap(server)
+        for (name, image) in pending {
+            let key = Avatar.key(name)
+            guard !key.isEmpty, Avatar.isImage(image) else { continue }
+            avatars[key] = image
+        }
+        return avatars
+    }
+
     static func wholeNumber(_ value: Int) -> Int? {
         value >= 0 ? value : nil
     }

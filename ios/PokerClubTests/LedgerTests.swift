@@ -154,6 +154,20 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(deleted.games, [])
     }
 
+    func testPendingWritesStayAliveUntilTheirDeadline() {
+        XCTAssertTrue(Ledger.pendingAlive(until: 100, now: 99))
+        XCTAssertFalse(Ledger.pendingAlive(until: 100, now: 100))
+        XCTAssertEqual(Ledger.pendingLifetime, 90)
+    }
+
+    func testPendingAvatarSurvivesAStaleClubSnapshot() {
+        let photo = "data:image/jpeg;base64,/9j/AAAA"
+        let merged = Ledger.applyingAvatars(server: [:], pending: ["Ada": photo])
+        XCTAssertEqual(merged["ada"], photo)
+        let replaced = Ledger.applyingAvatars(server: ["ada": "data:image/jpeg;base64,/9j/BBBB"], pending: ["ada": photo])
+        XCTAssertEqual(replaced["ada"], photo)
+    }
+
     #if DEBUG
     func testDemoSharesOnlyRankedResults() {
         XCTAssertEqual(ShareContent.clubSummary(MockClub.record), .summary("""

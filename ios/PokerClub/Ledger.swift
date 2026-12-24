@@ -48,6 +48,12 @@ enum Ledger {
         return false
     }
 
+    static let pendingLifetime: TimeInterval = 90
+
+    static func pendingAlive(until: TimeInterval, now: TimeInterval) -> Bool {
+        until > now
+    }
+
     static func applyingPending(club: ClubRecord, saved: [Game], deleted: Set<String>) -> ClubRecord {
         var next = club
         var games = club.games.filter { !deleted.contains($0.id) }
@@ -56,6 +62,16 @@ enum Ledger {
         }
         next.games = games
         return next
+    }
+
+    static func applyingAvatars(server: [String: String]?, pending: [String: String]) -> [String: String] {
+        var avatars = Avatar.readMap(server)
+        for (name, image) in pending {
+            let key = Avatar.key(name)
+            guard !key.isEmpty, Avatar.isImage(image) else { continue }
+            avatars[key] = image
+        }
+        return avatars
     }
 
     static func wholeNumber(_ value: Int) -> Int? {

@@ -286,13 +286,24 @@ final class ClubStore: ObservableObject {
             return .clubSummary(club)
         }
         guard let token = sessionToken else { return nil }
-        do {
-            let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
-            guard result.ok, let shareId = result.shareId else { return nil }
-            return .link(Links.sharePageURL(kind: "club", shareId: shareId))
-        } catch {
-            return nil
+        let seen = generation
+        for attempt in 0..<60 {
+            guard seen == generation else { return nil }
+            do {
+                let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
+                if result.ok, let shareId = result.shareId {
+                    return .link(Links.sharePageURL(kind: "club", shareId: shareId))
+                }
+                let localGames = club?.games.count ?? 0
+                guard Ledger.shouldRetryClubShare(reason: result.reason, localGameCount: localGames), attempt < 59 else {
+                    return nil
+                }
+            } catch {
+                return nil
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
         }
+        return nil
     }
 
     func photoFor(_ name: String) -> String? {

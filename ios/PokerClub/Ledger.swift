@@ -54,6 +54,10 @@ enum Ledger {
         until > now
     }
 
+    static func shouldRetryClubShare(reason: String?, localGameCount: Int) -> Bool {
+        reason == "empty" && localGameCount > 0
+    }
+
     static func applyingPending(club: ClubRecord, saved: [Game], deleted: Set<String>) -> ClubRecord {
         var next = club
         var games = club.games.filter { !deleted.contains($0.id) }

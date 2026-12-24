@@ -160,6 +160,12 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(Ledger.pendingLifetime, 90)
     }
 
+    func testClubShareRetriesWhileTheSavedGameListIsStillEmpty() {
+        XCTAssertTrue(Ledger.shouldRetryClubShare(reason: "empty", localGameCount: 1))
+        XCTAssertFalse(Ledger.shouldRetryClubShare(reason: "empty", localGameCount: 0))
+        XCTAssertFalse(Ledger.shouldRetryClubShare(reason: "denied", localGameCount: 1))
+    }
+
     func testPendingAvatarSurvivesAStaleClubSnapshot() {
         let photo = "data:image/jpeg;base64,/9j/AAAA"
         let merged = Ledger.applyingAvatars(server: [:], pending: ["Ada": photo])

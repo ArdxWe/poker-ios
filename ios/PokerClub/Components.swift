@@ -206,19 +206,31 @@ struct ShareButton: View {
     let label: String
     @Binding var notice: String
     let content: () async -> ShareContent?
+    @State private var sharing = false
 
     var body: some View {
         Button {
+            guard !sharing else { return }
+            sharing = true
             Task {
                 let shared = await content()
+                sharing = false
                 notice = await SharePresenter.present(shared)
             }
         } label: {
-            Label(label, systemImage: "arrowshape.turn.up.right")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            Group {
+                if sharing {
+                    ProgressView()
+                } else {
+                    Label(label, systemImage: "arrowshape.turn.up.right")
+                        .labelStyle(.iconOnly)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .disabled(sharing)
+        .accessibilityLabel(sharing ? "Creating share link" : label)
     }
 }
 

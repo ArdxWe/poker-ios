@@ -28,7 +28,9 @@ final class ClubStore: ObservableObject {
     @Published var issuedPassword: String?
     @Published var shareRoute: ShareRoute?
     @Published var sharing = false
+    @Published var removing = false
     private var shareEpoch = 0
+    private var removeCount = 0
 
     private var generation = 0
     private var sequence = 0
@@ -89,6 +91,7 @@ final class ClubStore: ObservableObject {
                 KeychainStore.writeClubCache(nil)
                 club = nil
                 status = .signedOut
+                generation += 1
                 sharing = false
                 shareEpoch += 1
                 return
@@ -104,6 +107,9 @@ final class ClubStore: ObservableObject {
                 return
             }
             status = .signedOut
+            generation += 1
+            sharing = false
+            shareEpoch += 1
         }
     }
 
@@ -191,6 +197,8 @@ final class ClubStore: ObservableObject {
         settling = false
         sharing = false
         shareEpoch += 1
+        removeCount = 0
+        removing = false
         if mocked {
             mocked = false
             return
@@ -226,6 +234,12 @@ final class ClubStore: ObservableObject {
     }
 
     func deleteGame(_ gameId: String) async -> WriteResult {
+        removeCount += 1
+        removing = true
+        defer {
+            removeCount = max(0, removeCount - 1)
+            removing = removeCount > 0
+        }
         if mocked {
             guard var current = club else { return .failed }
             current.games.removeAll { $0.id == gameId }

@@ -16,7 +16,7 @@ struct GameDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let game {
                     HandTable(game: game, photoFor: store.photoFor)
-                    SecondaryButton(label: "Remove", destructive: true, disabled: store.sharing, height: 52, radius: 22) { confirmRemove = true }
+                    SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                 } else {
                     Text("This game is not in the club.")
                         .foregroundStyle(Theme.muted)
@@ -32,7 +32,9 @@ struct GameDetailView: View {
         .toolbar {
             if let game {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareButton(label: "Share game", notice: $notice) {
+                    ShareButton(label: "Share game", notice: $notice, stillValid: {
+                        store.club?.games.contains(where: { $0.id == gameId }) == true
+                    }) {
                         await store.shareGame(game.id)
                     }
                     .accessibilityIdentifier("share-game")

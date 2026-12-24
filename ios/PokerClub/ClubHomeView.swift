@@ -143,8 +143,10 @@ struct ClubHomeView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    QuietButton(label: "Remove", destructive: true, disabled: store.sharing) { pendingDelete = game }
-                    ShareButton(label: "Share \(title)", notice: $shareNotice) {
+                    QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
+                    ShareButton(label: "Share \(title)", notice: $shareNotice, stillValid: {
+                        store.club?.games.contains(where: { $0.id == game.id }) == true
+                    }) {
                         await store.shareGame(game.id)
                     }
                     .accessibilityIdentifier("share-game-\(game.id)")

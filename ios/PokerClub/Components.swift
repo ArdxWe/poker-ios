@@ -205,32 +205,33 @@ struct HandTable: View {
 struct ShareButton: View {
     let label: String
     @Binding var notice: String
+    var stillValid: () -> Bool = { true }
     let content: () async -> ShareContent?
     @EnvironmentObject private var store: ClubStore
-    @State private var creatingLink = false
+    @State private var busy = false
 
     var body: some View {
         Button {
             guard let epoch = store.beginShare() else { return }
-            creatingLink = true
             let seen = store.sessionGeneration
+            busy = true
             Task {
                 let shared = await content()
                 defer {
+                    busy = false
                     store.endShare(epoch)
-                    creatingLink = false
                 }
-                guard store.sessionMatches(seen), store.status == .ready else { return }
-                let result = await SharePresenter.present(shared) {
-                    store.sessionMatches(seen) && store.status == .ready
+                guard store.sessionMatches(seen), store.status == .ready, stillValid() else { return }
+                let message = await SharePresenter.present(shared, isBusy: { store.removing }) {
+                    store.sessionMatches(seen) && store.status == .ready && stillValid()
                 }
-                if notice.isEmpty, !result.isEmpty {
-                    notice = result
+                if notice.isEmpty, !message.isEmpty {
+                    notice = message
                 }
             }
         } label: {
             Group {
-                if creatingLink {
+                if busy {
                     ProgressView()
                 } else {
                     Label(label, systemImage: "arrowshape.turn.up.right")
@@ -240,27 +241,38 @@ struct ShareButton: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .disabled(store.sharing)
-        .accessibilityLabel(creatingLink ? "Creating share link" : label)
+        .disabled(store.sharing || busy)
+        .accessibilityLabel(busy ? "Creating share link" : label)
     }
 }
 
 enum SharePresenter {
     @MainActor
-    static func present(_ content: ShareContent?, isCurrent: @escaping () -> Bool = { true }) async -> String {
+    static func present(
+        _ content: ShareContent?,
+        isBusy: @escaping () -> Bool = { false },
+        isCurrent: @escaping () -> Bool = { true }
+    ) async -> String {
         guard isCurrent() else { return "" }
         guard let content else { return "Could not create a share link." }
-        for _ in 0..<25 {
+        for _ in 0..<150 {
             guard isCurrent() else { return "" }
             guard let root = currentRoot() else { return "Could not open the share sheet." }
-            if alertIsPresented(from: root) {
+            if alertIsPresented(from: root) || isBusy() {
                 try? await Task.sleep(nanoseconds: 200_000_000)
                 continue
             }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard isCurrent() else { return "" }
+            guard let settled = currentRoot() else { return "Could not open the share sheet." }
+            if alertIsPresented(from: settled) || isBusy() { continue }
             break
         }
         guard isCurrent() else { return "" }
         guard let root = currentRoot() else { return "Could not open the share sheet." }
+        if isBusy() {
+            return "Wait for the removal to finish, then share again."
+        }
         if alertIsPresented(from: root) {
             return "Close the open dialog, then share again."
         }

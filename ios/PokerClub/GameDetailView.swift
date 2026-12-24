@@ -52,6 +52,7 @@ struct GameDetailView: View {
                     if await store.deleteGame(gameId) == .ok {
                         dismiss()
                     } else {
+                        try? await Task.sleep(nanoseconds: 350_000_000)
                         notice = "Could not remove that game."
                     }
                 }

@@ -32,6 +32,9 @@ final class ClubStore: ObservableObject {
     private var sequence = 0
     private var applied = 0
     private var mocked = false
+    private var awaitingSave: [String: Game] = [:]
+    private var awaitingDelete: Set<String> = []
+    private var settling = false
 
     private var sessionToken: String? {
         mocked ? nil : KeychainStore.readSecret(KeychainStore.tokenKey)
@@ -69,7 +72,8 @@ final class ClubStore: ObservableObject {
             return
         }
         if let cached {
-            club = cached
+            loadPending(for: cached.id)
+            club = reconciled(cached)
             status = .ready
         }
         do {
@@ -82,7 +86,9 @@ final class ClubStore: ObservableObject {
                 status = .signedOut
                 return
             }
+            loadPending(for: next.id)
             remember(next, seen: seen, seq: seq)
+            settleWrites()
         } catch {
             guard seen == generation, seq > applied else { return }
             if cached != nil {
@@ -102,10 +108,14 @@ final class ClubStore: ObservableObject {
             guard seen == generation else { return .offline }
             guard result.ok, let token = result.token, let next = result.club else { return .missing }
             mocked = false
+            awaitingSave = [:]
+            awaitingDelete = []
             KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
             KeychainStore.deleteSecret(KeychainStore.issuedKey)
             issuedPassword = nil
+            loadPending(for: next.id)
             remember(next, seen: seen)
+            settleWrites()
             return .ok
         } catch {
             return .offline
@@ -132,6 +142,8 @@ final class ClubStore: ObservableObject {
                 }
                 guard let token = result.token, let next = result.club else { return .failed }
                 mocked = false
+                awaitingSave = [:]
+                awaitingDelete = []
                 KeychainStore.writeSecret(KeychainStore.tokenKey, value: token)
                 KeychainStore.writeSecret(KeychainStore.issuedKey, value: password)
                 issuedPassword = password
@@ -170,6 +182,10 @@ final class ClubStore: ObservableObject {
         issuedPassword = nil
         offline = false
         status = .signedOut
+        awaitingSave = [:]
+        awaitingDelete = []
+        settling = false
+        clearPending()
         if mocked {
             mocked = false
             return
@@ -181,11 +197,23 @@ final class ClubStore: ObservableObject {
 
     func saveGame(_ game: Game, seen: Int? = nil) async -> WriteResult {
         let seen = seen ?? generation
-        guard seen == generation, !mocked, let token = sessionToken else { return .failed }
+        guard seen == generation else { return .failed }
+        if mocked {
+            guard var current = club else { return .failed }
+            current.games.removeAll { $0.id == game.id }
+            current.games.insert(game, at: 0)
+            club = current
+            return .ok
+        }
+        guard let token = sessionToken else { return .failed }
         do {
             let result: ClubResponse = try await APIClient.post(SaveBody(token: token, game: game))
             guard seen == generation, result.ok, let next = result.club else { return .failed }
+            awaitingDelete.remove(game.id)
+            awaitingSave[game.id] = game
+            storePending(for: next.id)
             remember(next, seen: seen)
+            settleWrites()
             return .ok
         } catch {
             return .failed
@@ -193,12 +221,22 @@ final class ClubStore: ObservableObject {
     }
 
     func deleteGame(_ gameId: String) async -> WriteResult {
+        if mocked {
+            guard var current = club else { return .failed }
+            current.games.removeAll { $0.id == gameId }
+            club = current
+            return .ok
+        }
         guard let token = sessionToken else { return .failed }
         let seen = generation
         do {
             let result: ClubResponse = try await APIClient.post(DeleteBody(token: token, gameId: gameId))
             guard seen == generation, result.ok, let next = result.club else { return .failed }
+            awaitingSave.removeValue(forKey: gameId)
+            awaitingDelete.insert(gameId)
+            storePending(for: next.id)
             remember(next, seen: seen)
+            settleWrites()
             return .ok
         } catch {
             return .failed
@@ -281,13 +319,81 @@ final class ClubStore: ObservableObject {
             sequence += 1
             applied = sequence
         }
-        var stored = next
+        var stored = reconciled(next)
         stored.avatars = Avatar.readMap(next.avatars)
         club = stored
         offline = false
         status = .ready
         if let data = try? JSONEncoder().encode(stored), let raw = String(data: data, encoding: .utf8) {
             KeychainStore.writeClubCache(raw)
+        }
+    }
+
+    private func reconciled(_ next: ClubRecord) -> ClubRecord {
+        confirmPending(against: next)
+        return Ledger.applyingPending(club: next, saved: Array(awaitingSave.values), deleted: awaitingDelete)
+    }
+
+    private func confirmPending(against club: ClubRecord) {
+        let ids = Set(club.games.map(\.id))
+        for id in Array(awaitingSave.keys) where ids.contains(id) {
+            awaitingSave.removeValue(forKey: id)
+        }
+        for id in Array(awaitingDelete) where !ids.contains(id) {
+            awaitingDelete.remove(id)
+        }
+        storePending(for: club.id)
+    }
+
+    private func settleWrites() {
+        guard !mocked, !settling, !awaitingSave.isEmpty || !awaitingDelete.isEmpty else { return }
+        settling = true
+        let seen = generation
+        Task {
+            for _ in 0..<12 {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard seen == generation else { break }
+                await refresh()
+                if awaitingSave.isEmpty && awaitingDelete.isEmpty { break }
+            }
+            if seen == generation { settling = false }
+        }
+    }
+
+    private struct PendingWrites: Codable {
+        var clubId: String
+        var saved: [Game]
+        var deleted: [String]
+    }
+
+    private func pendingKey(_ clubId: String) -> String {
+        "pending-writes.\(clubId)"
+    }
+
+    private func loadPending(for clubId: String) {
+        awaitingSave = [:]
+        awaitingDelete = []
+        guard let raw = UserDefaults.standard.string(forKey: pendingKey(clubId)),
+              let data = raw.data(using: .utf8),
+              let pending = try? JSONDecoder().decode(PendingWrites.self, from: data),
+              pending.clubId == clubId else { return }
+        awaitingSave = Dictionary(uniqueKeysWithValues: pending.saved.map { ($0.id, $0) })
+        awaitingDelete = Set(pending.deleted)
+    }
+
+    private func storePending(for clubId: String) {
+        if awaitingSave.isEmpty && awaitingDelete.isEmpty {
+            UserDefaults.standard.removeObject(forKey: pendingKey(clubId))
+            return
+        }
+        let pending = PendingWrites(clubId: clubId, saved: Array(awaitingSave.values), deleted: Array(awaitingDelete))
+        guard let data = try? JSONEncoder().encode(pending), let raw = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(raw, forKey: pendingKey(clubId))
+    }
+
+    private func clearPending() {
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("pending-writes.") {
+            UserDefaults.standard.removeObject(forKey: key)
         }
     }
 }

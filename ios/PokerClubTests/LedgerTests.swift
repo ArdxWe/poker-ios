@@ -116,6 +116,44 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(Ledger.formatSigned(0), "0")
     }
 
+    func testBuyInLabelUsesSingularForOne() {
+        XCTAssertEqual(Ledger.buyInLabel(1), "1 buy-in")
+        XCTAssertEqual(Ledger.buyInLabel(2), "2 buy-ins")
+    }
+
+    func testDuplicateNamesIgnoreCaseAndSpaces() {
+        let players = [
+            Player(id: "1", name: "Ada", buyIns: 1, left: 200),
+            Player(id: "2", name: " ada ", buyIns: 1, left: 200),
+        ]
+        XCTAssertTrue(Ledger.hasDuplicateNames(players))
+        XCTAssertFalse(Ledger.hasDuplicateNames([Player(id: "1", name: "Ada", buyIns: 1, left: 200)]))
+    }
+
+    func testPendingSaveStaysVisibleWhenTheClubListIsStale() {
+        let saved = Game(
+            id: "g-new",
+            title: "Tonight",
+            playedAt: "2026-12-24T10:00:00.000Z",
+            oneBuyIn: 200,
+            players: [GamePlayer(name: "Ada", buyIns: 1, left: 200, net: 0)]
+        )
+        let stale = ClubRecord(
+            id: "club",
+            name: "Friday",
+            readHash: "read",
+            writeHash: "write",
+            readerId: "reader",
+            writerId: "writer",
+            games: [],
+            avatars: nil
+        )
+        let merged = Ledger.applyingPending(club: stale, saved: [saved], deleted: [])
+        XCTAssertEqual(merged.games.map(\.id), ["g-new"])
+        let deleted = Ledger.applyingPending(club: merged, saved: [], deleted: ["g-new"])
+        XCTAssertEqual(deleted.games, [])
+    }
+
     #if DEBUG
     func testDemoSharesOnlyRankedResults() {
         XCTAssertEqual(ShareContent.clubSummary(MockClub.record), .summary("""

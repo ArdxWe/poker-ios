@@ -168,7 +168,7 @@ struct HandTable: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
-                        Text("\(player.buyIns) buy-ins · \(Ledger.formatAmount(player.left)) left")
+                        Text("\(Ledger.buyInLabel(player.buyIns)) · \(Ledger.formatAmount(player.left)) left")
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.muted)
                     }
@@ -209,7 +209,10 @@ struct ShareButton: View {
 
     var body: some View {
         Button {
-            Task { notice = SharePresenter.present(await content()) }
+            Task {
+                let shared = await content()
+                notice = await SharePresenter.present(shared)
+            }
         } label: {
             Label(label, systemImage: "arrowshape.turn.up.right")
                 .labelStyle(.iconOnly)
@@ -220,6 +223,7 @@ struct ShareButton: View {
 }
 
 enum SharePresenter {
+    @MainActor
     static func present(_ content: ShareContent?) -> String {
         guard let content else { return "Could not create a share link." }
         guard let scene = UIApplication.shared.connectedScenes
@@ -229,18 +233,16 @@ enum SharePresenter {
               let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
               var presenter = window.rootViewController else { return "Could not open the share sheet." }
         while let presented = presenter.presentedViewController {
+            if presented is UIActivityViewController { return "" }
             presenter = presented
         }
         let item: String
-        let notice: String
         switch content {
         case .link(let url):
             UIPasteboard.general.string = url
             item = url
-            notice = "Link copied."
         case .summary(let text):
             item = text
-            notice = ""
         }
         let controller = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         if let popover = controller.popoverPresentationController {
@@ -254,6 +256,6 @@ enum SharePresenter {
             popover.permittedArrowDirections = []
         }
         presenter.present(controller, animated: true)
-        return notice
+        return ""
     }
 }

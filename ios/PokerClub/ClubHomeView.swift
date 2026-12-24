@@ -4,6 +4,7 @@ struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
     @State private var shareNotice = ""
     @State private var pendingDelete: Game?
+    @State private var confirmSwitch = false
 
     private var games: [Game] {
         (store.club?.games ?? []).sorted { $0.playedAt > $1.playedAt }
@@ -18,7 +19,7 @@ struct ClubHomeView: View {
                             Text("Could not reach the server. Showing the last saved games.")
                                 .foregroundStyle(Theme.muted)
                         }
-                        SecondaryButton(label: "Switch club", height: 52, radius: 22) { store.signOut() }
+                        SecondaryButton(label: "Switch club", height: 52, radius: 22) { confirmSwitch = true }
                         if games.isEmpty {
                             VStack(spacing: 8) {
                                 Text("♣")
@@ -64,6 +65,12 @@ struct ClubHomeView: View {
             set: { if !$0 { shareNotice = "" } }
         )) {
             Button("OK", role: .cancel) { shareNotice = "" }
+        }
+        .alert("Switch club?", isPresented: $confirmSwitch) {
+            Button("Cancel", role: .cancel) {}
+            Button("Switch club", role: .destructive) { store.signOut() }
+        } message: {
+            Text("You will need the club password to open it again.")
         }
         .alert("Remove game", isPresented: Binding(
             get: { pendingDelete != nil },

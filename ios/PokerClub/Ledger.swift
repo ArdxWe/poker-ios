@@ -34,6 +34,30 @@ enum Ledger {
         return "0"
     }
 
+    static func buyInLabel(_ count: Int) -> String {
+        count == 1 ? "1 buy-in" : "\(count) buy-ins"
+    }
+
+    static func hasDuplicateNames(_ players: [Player]) -> Bool {
+        var seen = Set<String>()
+        for player in players {
+            let key = nameKey(player.name)
+            guard !key.isEmpty else { continue }
+            if !seen.insert(key).inserted { return true }
+        }
+        return false
+    }
+
+    static func applyingPending(club: ClubRecord, saved: [Game], deleted: Set<String>) -> ClubRecord {
+        var next = club
+        var games = club.games.filter { !deleted.contains($0.id) }
+        for game in saved where !deleted.contains(game.id) && !games.contains(where: { $0.id == game.id }) {
+            games.insert(game, at: 0)
+        }
+        next.games = games
+        return next
+    }
+
     static func wholeNumber(_ value: Int) -> Int? {
         value >= 0 ? value : nil
     }

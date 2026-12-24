@@ -17,6 +17,7 @@ struct NewGameView: View {
     @State private var pickingPhoto = false
     @State private var photoPlayerId: String?
     @State private var savedGameId: String?
+    @State private var confirmClear = false
     @FocusState private var focusedPlayer: String?
 
     private var buyIn: Int? { Ledger.chipsLeft(buyInText) }
@@ -29,12 +30,14 @@ struct NewGameView: View {
     private var roster: [String] { Ledger.savedPlayers(store.club?.games ?? []).map(\.name) }
     private var available: [String] { roster.filter { !seated.contains($0.lowercased()) } }
     private var missingNames: Bool { session.players.contains { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
+    private var duplicateNames: Bool { Ledger.hasDuplicateNames(session.players) }
+    private var shortBuyIns: Bool { session.players.contains { $0.buyIns < 1 } }
     private var missingStacks: [String] {
         session.players.enumerated().compactMap { index, player in
             player.left == nil ? (player.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "player \(index + 1)" : player.name.trimmingCharacters(in: .whitespacesAndNewlines)) : nil
         }
     }
-    private var ready: Bool { hasBuyIn && !missingNames && missingStacks.isEmpty && !session.players.isEmpty }
+    private var ready: Bool { hasBuyIn && !missingNames && !duplicateNames && !shortBuyIns && missingStacks.isEmpty && !session.players.isEmpty }
     private var balanceMessage: String {
         guard ready, summary.offBy != 0 else { return "" }
         return "\(Ledger.formatAmount(abs(summary.offBy))) \(summary.offBy > 0 ? "more" : "fewer") chips left than bought in."
@@ -63,6 +66,8 @@ struct NewGameView: View {
                 }
                 if !hasBuyIn { alert("Enter a buy-in amount greater than 0.") }
                 if missingNames { alert("Enter a name for each player.") }
+                if duplicateNames { alert("Each player can only be added once.") }
+                if shortBuyIns { alert("Each player needs at least 1 buy-in.") }
                 if !missingStacks.isEmpty {
                     alert("Enter chips left for \(missingStacks.joined(separator: ", ")). Enter 0 for anyone who ran out of chips.")
                 }
@@ -82,6 +87,25 @@ struct NewGameView: View {
         .onChange(of: pickerItem) { _, item in
             guard let item, let photoPlayerId else { return }
             Task { await applyPhoto(item, playerId: photoPlayerId) }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    focusedPlayer = nil
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
+        .alert("Clear this game?", isPresented: $confirmClear) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear", role: .destructive) {
+                session.players = []
+                focusedPlayer = nil
+                naming = false
+            }
+        } message: {
+            Text("This removes every player row.")
         }
     }
 
@@ -115,7 +139,7 @@ struct NewGameView: View {
             Text(session.players.isEmpty ? "Choose players" : "Add players")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.ink)
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal, showsIndicators: true) {
                 HStack(spacing: 8) {
                     ForEach(available, id: \.self) { name in
                         Button {
@@ -139,19 +163,10 @@ struct NewGameView: View {
 
     private var playerList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Color.clear.frame(width: 32, height: 1)
-                Text("Player")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Buy-ins")
-                    .frame(width: 108, alignment: .center)
-                Text("Left")
-                    .frame(width: 72, alignment: .center)
-                Color.clear.frame(width: 36, height: 1)
-            }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Theme.muted)
-            .padding(.bottom, 6)
+            Text("Player")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.bottom, 6)
             ForEach(session.players) { player in
                 playerRow(player)
             }
@@ -160,70 +175,80 @@ struct NewGameView: View {
     }
 
     private func playerRow(_ player: Player) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                photoPlayerId = player.id
-                pickingPhoto = true
-            } label: {
-                PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 32)
-            }
-            .accessibilityLabel("Photo for \(player.name.isEmpty ? "player" : player.name)")
-            TextField("Name", text: nameBinding(player.id))
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
-                .focused($focusedPlayer, equals: player.id)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("player-name")
-            HStack(spacing: 0) {
-                Button("−") {
-                    if let next = Ledger.wholeNumber(player.buyIns - 1) {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        update(player.id) { $0.buyIns = next }
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button {
+                    photoPlayerId = player.id
+                    pickingPhoto = true
+                } label: {
+                    PlayerFace(name: player.name.isEmpty ? "Player" : player.name, src: player.avatar ?? store.photoFor(player.name), size: 32)
                 }
-                .frame(width: 36, height: 44)
-                .contentShape(Rectangle())
-                .accessibilityLabel("Remove a buy-in for \(player.name)")
-                Text("\(player.buyIns)")
-                    .fontWeight(.bold)
-                    .monospacedDigit()
+                .accessibilityLabel("Photo for \(player.name.isEmpty ? "player" : player.name)")
+                TextField("Name", text: nameBinding(player.id))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity)
-                Button("+") {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    update(player.id) { $0.buyIns += 1 }
+                    .focused($focusedPlayer, equals: player.id)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("player-name")
+                Button {
+                    session.players.removeAll { $0.id == player.id }
+                } label: {
+                    Text("×")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.danger)
+                        .frame(width: 36, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .frame(width: 36, height: 44)
-                .contentShape(Rectangle())
-                .accessibilityLabel("Add a buy-in for \(player.name)")
+                .accessibilityLabel("Remove \(player.name)")
             }
-            .foregroundStyle(Theme.sand)
-            .frame(width: 108, height: 44)
-            .background(Theme.field)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            TextField("0", text: leftBinding(player))
-                .keyboardType(.numberPad)
-                .multilineTextAlignment(.center)
-                .font(.system(size: 17, weight: .semibold).monospacedDigit())
-                .foregroundStyle(Theme.ink)
-                .frame(width: 72, height: 44)
-                .background(Theme.field)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityLabel("Chips left for \(player.name)")
-            Button {
-                session.players.removeAll { $0.id == player.id }
-            } label: {
-                Text("×")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Theme.danger)
+            HStack(spacing: 8) {
+                Color.clear.frame(width: 32, height: 1)
+                HStack(spacing: 0) {
+                    Button("−") {
+                        guard player.buyIns > 1 else { return }
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        update(player.id) { $0.buyIns -= 1 }
+                    }
                     .frame(width: 36, height: 44)
                     .contentShape(Rectangle())
+                    .disabled(player.buyIns <= 1)
+                    .opacity(player.buyIns <= 1 ? 0.42 : 1)
+                    .accessibilityLabel("Remove a buy-in for \(player.name)")
+                    Text("\(player.buyIns)")
+                        .fontWeight(.bold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity)
+                    Button("+") {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        update(player.id) { $0.buyIns += 1 }
+                    }
+                    .frame(width: 36, height: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("Add a buy-in for \(player.name)")
+                }
+                .foregroundStyle(Theme.sand)
+                .frame(width: 108, height: 44)
+                .background(Theme.field)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                Text("Left")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                TextField("0", text: leftBinding(player))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.center)
+                    .font(.system(size: 17, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 72, height: 44)
+                    .background(Theme.field)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityLabel("Chips left for \(player.name)")
+                Spacer(minLength: 0)
             }
-            .accessibilityLabel("Remove \(player.name)")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .overlay(alignment: .top) { Divider().overlay(Theme.line.opacity(0.32)) }
     }
 
@@ -251,8 +276,7 @@ struct NewGameView: View {
     private var actions: some View {
         HStack(spacing: 10) {
             SecondaryButton(label: "Clear", disabled: session.players.isEmpty, height: 52, radius: 22) {
-                session.players = []
-                focusedPlayer = nil
+                confirmClear = true
             }
             .frame(width: 108)
             PrimaryButton(label: "Record", disabled: !ready) { naming = true }

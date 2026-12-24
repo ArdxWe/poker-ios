@@ -27,6 +27,8 @@ final class ClubStore: ObservableObject {
     @Published var offline = false
     @Published var issuedPassword: String?
     @Published var shareRoute: ShareRoute?
+    @Published var sharing = false
+    private var shareEpoch = 0
 
     private var generation = 0
     private var sequence = 0
@@ -185,6 +187,8 @@ final class ClubStore: ObservableObject {
         status = .signedOut
         clearHeld()
         settling = false
+        sharing = false
+        shareEpoch += 1
         if mocked {
             mocked = false
             return
@@ -266,15 +270,28 @@ final class ClubStore: ObservableObject {
         }
     }
 
+    func beginShare() -> Int? {
+        guard !sharing else { return nil }
+        sharing = true
+        shareEpoch += 1
+        return shareEpoch
+    }
+
+    func endShare(_ epoch: Int) {
+        guard epoch == shareEpoch else { return }
+        sharing = false
+    }
+
     func shareGame(_ gameId: String) async -> ShareContent? {
         if mocked {
             guard let game = club?.games.first(where: { $0.id == gameId }) else { return nil }
             return .gameSummary(game)
         }
         guard let token = sessionToken else { return nil }
+        let seen = generation
         do {
             let result: ShareCreateResponse = try await APIClient.post(ShareGameBody(token: token, gameId: gameId))
-            guard result.ok, let shareId = result.shareId else { return nil }
+            guard seen == generation, result.ok, let shareId = result.shareId else { return nil }
             return .link(Links.sharePageURL(kind: "game", shareId: shareId))
         } catch {
             return nil
@@ -291,6 +308,7 @@ final class ClubStore: ObservableObject {
             guard seen == generation else { return nil }
             do {
                 let result: ShareCreateResponse = try await APIClient.post(ShareClubBody(token: token))
+                guard seen == generation else { return nil }
                 if result.ok, let shareId = result.shareId {
                     return .link(Links.sharePageURL(kind: "club", shareId: shareId))
                 }

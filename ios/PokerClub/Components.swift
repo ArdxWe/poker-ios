@@ -206,20 +206,21 @@ struct ShareButton: View {
     let label: String
     @Binding var notice: String
     let content: () async -> ShareContent?
-    @State private var sharing = false
+    @EnvironmentObject private var store: ClubStore
 
     var body: some View {
         Button {
-            guard !sharing else { return }
-            sharing = true
+            guard let epoch = store.beginShare() else { return }
+            let seen = store.sessionGeneration
             Task {
                 let shared = await content()
-                sharing = false
+                defer { store.endShare(epoch) }
+                guard store.sessionMatches(seen), store.status == .ready else { return }
                 notice = await SharePresenter.present(shared)
             }
         } label: {
             Group {
-                if sharing {
+                if store.sharing {
                     ProgressView()
                 } else {
                     Label(label, systemImage: "arrowshape.turn.up.right")
@@ -229,21 +230,32 @@ struct ShareButton: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .disabled(sharing)
-        .accessibilityLabel(sharing ? "Creating share link" : label)
+        .disabled(store.sharing)
+        .accessibilityLabel(store.sharing ? "Creating share link" : label)
     }
 }
 
 enum SharePresenter {
     @MainActor
-    static func present(_ content: ShareContent?) -> String {
+    static func present(_ content: ShareContent?) async -> String {
         guard let content else { return "Could not create a share link." }
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
             ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
-              var presenter = window.rootViewController else { return "Could not open the share sheet." }
+              let root = window.rootViewController else { return "Could not open the share sheet." }
+        for _ in 0..<25 {
+            if alertIsPresented(from: root) {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                continue
+            }
+            break
+        }
+        if alertIsPresented(from: root) {
+            return "Close the open dialog, then share again."
+        }
+        var presenter = root
         while let presented = presenter.presentedViewController {
             if presented is UIActivityViewController { return "" }
             presenter = presented
@@ -269,5 +281,15 @@ enum SharePresenter {
         }
         presenter.present(controller, animated: true)
         return ""
+    }
+
+    @MainActor
+    private static func alertIsPresented(from root: UIViewController) -> Bool {
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            if presented is UIAlertController { return true }
+            presenter = presented
+        }
+        return false
     }
 }

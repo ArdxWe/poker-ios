@@ -42,6 +42,7 @@ final class ClubStore: ObservableObject {
     private var lastServerIds: Set<String> = []
     private var lastServerAvatars: [String: String] = [:]
     private var settling = false
+    private var settleEpoch = 0
 
     private var sessionToken: String? {
         mocked ? nil : KeychainStore.readSecret(KeychainStore.tokenKey)
@@ -94,6 +95,7 @@ final class ClubStore: ObservableObject {
                 generation += 1
                 sharing = false
                 shareEpoch += 1
+                settling = false
                 return
             }
             loadPending(for: next.id)
@@ -110,11 +112,13 @@ final class ClubStore: ObservableObject {
             generation += 1
             sharing = false
             shareEpoch += 1
+            settling = false
         }
     }
 
     func openClub(_ password: String) async -> OpenResult {
         generation += 1
+        settling = false
         let seen = generation
         do {
             let result: ClubResponse = try await APIClient.post(OpenBody(readPassword: password))
@@ -140,6 +144,7 @@ final class ClubStore: ObservableObject {
         for _ in 0..<5 {
             let password = ClubPassword.generate()
             generation += 1
+            settling = false
             let seen = generation
             do {
                 let result: ClubResponse = try await APIClient.post(
@@ -197,8 +202,6 @@ final class ClubStore: ObservableObject {
         settling = false
         sharing = false
         shareEpoch += 1
-        removeCount = 0
-        removing = false
         if mocked {
             mocked = false
             return
@@ -411,15 +414,17 @@ final class ClubStore: ObservableObject {
     private func settleWrites() {
         guard !mocked, !settling, !awaitingSave.isEmpty || !awaitingDelete.isEmpty || !awaitingAvatar.isEmpty else { return }
         settling = true
+        settleEpoch += 1
+        let epoch = settleEpoch
         let seen = generation
         Task {
             for _ in 0..<12 {
                 try? await Task.sleep(nanoseconds: 700_000_000)
-                guard seen == generation else { break }
+                guard seen == generation, epoch == settleEpoch else { break }
                 await refresh()
                 if serverCaughtUp() { break }
             }
-            if seen == generation { settling = false }
+            if epoch == settleEpoch { settling = false }
         }
     }
 

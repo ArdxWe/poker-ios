@@ -262,7 +262,7 @@ enum SharePresenter {
                 try? await Task.sleep(nanoseconds: 200_000_000)
                 continue
             }
-            try? await Task.sleep(nanoseconds: 200_000_000)
+            try? await Task.sleep(nanoseconds: 500_000_000)
             guard isCurrent() else { return "" }
             guard let settled = currentRoot() else { return "Could not open the share sheet." }
             if alertIsPresented(from: settled) || isBusy() { continue }

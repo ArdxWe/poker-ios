@@ -306,6 +306,14 @@ enum SharePresenter {
     }
 
     @MainActor
+    static func waitUntilClear() async {
+        for _ in 0..<25 {
+            guard let root = currentRoot(), alertIsPresented(from: root) else { return }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+    }
+
+    @MainActor
     private static func currentRoot() -> UIViewController? {
         let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })

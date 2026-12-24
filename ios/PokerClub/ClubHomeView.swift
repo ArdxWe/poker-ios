@@ -81,7 +81,10 @@ struct ClubHomeView: View {
                 guard let game = pendingDelete else { return }
                 pendingDelete = nil
                 Task {
+                    store.holdRemoval()
+                    defer { store.releaseRemoval() }
                     if await store.deleteGame(game.id) != .ok {
+                        await SharePresenter.waitUntilClear()
                         shareNotice = "Could not remove that game."
                     }
                 }

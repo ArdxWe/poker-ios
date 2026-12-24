@@ -51,9 +51,12 @@ struct GameDetailView: View {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
                 Task {
+                    store.holdRemoval()
+                    defer { store.releaseRemoval() }
                     if await store.deleteGame(gameId) == .ok {
                         dismiss()
                     } else {
+                        await SharePresenter.waitUntilClear()
                         notice = "Could not remove that game."
                     }
                 }

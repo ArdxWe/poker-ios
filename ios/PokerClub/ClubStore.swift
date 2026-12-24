@@ -236,13 +236,19 @@ final class ClubStore: ObservableObject {
         }
     }
 
-    func deleteGame(_ gameId: String) async -> WriteResult {
+    func holdRemoval() {
         removeCount += 1
         removing = true
-        defer {
-            removeCount = max(0, removeCount - 1)
-            removing = removeCount > 0
-        }
+    }
+
+    func releaseRemoval() {
+        removeCount = max(0, removeCount - 1)
+        removing = removeCount > 0
+    }
+
+    func deleteGame(_ gameId: String) async -> WriteResult {
+        holdRemoval()
+        defer { releaseRemoval() }
         if mocked {
             guard var current = club else { return .failed }
             current.games.removeAll { $0.id == gameId }

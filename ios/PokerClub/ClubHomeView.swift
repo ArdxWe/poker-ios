@@ -3,6 +3,7 @@ import SwiftUI
 struct ClubHomeView: View {
     @EnvironmentObject private var store: ClubStore
     @State private var shareNotice = ""
+    @State private var removeError = ""
     @State private var pendingDelete: Game?
     @State private var confirmSwitch = false
 
@@ -18,6 +19,10 @@ struct ClubHomeView: View {
                         if store.offline {
                             Text("Could not reach the server. Showing the last saved games.")
                                 .foregroundStyle(Theme.muted)
+                        }
+                        if !removeError.isEmpty {
+                            Text(removeError)
+                                .foregroundStyle(Theme.danger)
                         }
                         SecondaryButton(label: "Switch club", height: 52, radius: 22) { confirmSwitch = true }
                         if games.isEmpty {
@@ -83,9 +88,9 @@ struct ClubHomeView: View {
                 Task {
                     store.holdRemoval()
                     defer { store.releaseRemoval() }
+                    removeError = ""
                     if await store.deleteGame(game.id) != .ok {
-                        await SharePresenter.waitUntilClear()
-                        shareNotice = "Could not remove that game."
+                        removeError = "Could not remove that game."
                     }
                 }
             }

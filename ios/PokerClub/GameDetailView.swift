@@ -5,6 +5,7 @@ struct GameDetailView: View {
     @Environment(\.dismiss) private var dismiss
     var gameId: String
     @State private var notice = ""
+    @State private var removeError = ""
     @State private var confirmRemove = false
 
     private var game: Game? {
@@ -16,6 +17,10 @@ struct GameDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let game {
                     HandTable(game: game, photoFor: store.photoFor)
+                    if !removeError.isEmpty {
+                        Text(removeError)
+                            .foregroundStyle(Theme.danger)
+                    }
                     SecondaryButton(label: "Remove", destructive: true, height: 52, radius: 22) { confirmRemove = true }
                 } else {
                     Text("This game is not in the club.")
@@ -53,11 +58,11 @@ struct GameDetailView: View {
                 Task {
                     store.holdRemoval()
                     defer { store.releaseRemoval() }
+                    removeError = ""
                     if await store.deleteGame(gameId) == .ok {
                         dismiss()
                     } else {
-                        await SharePresenter.waitUntilClear()
-                        notice = "Could not remove that game."
+                        removeError = "Could not remove that game."
                     }
                 }
             }

@@ -207,22 +207,30 @@ struct ShareButton: View {
     @Binding var notice: String
     let content: () async -> ShareContent?
     @EnvironmentObject private var store: ClubStore
+    @State private var creatingLink = false
 
     var body: some View {
         Button {
             guard let epoch = store.beginShare() else { return }
+            creatingLink = true
             let seen = store.sessionGeneration
             Task {
                 let shared = await content()
-                defer { store.endShare(epoch) }
+                defer {
+                    store.endShare(epoch)
+                    creatingLink = false
+                }
                 guard store.sessionMatches(seen), store.status == .ready else { return }
-                notice = await SharePresenter.present(shared) {
+                let result = await SharePresenter.present(shared) {
                     store.sessionMatches(seen) && store.status == .ready
+                }
+                if notice.isEmpty, !result.isEmpty {
+                    notice = result
                 }
             }
         } label: {
             Group {
-                if store.sharing {
+                if creatingLink {
                     ProgressView()
                 } else {
                     Label(label, systemImage: "arrowshape.turn.up.right")
@@ -233,7 +241,7 @@ struct ShareButton: View {
             .contentShape(Rectangle())
         }
         .disabled(store.sharing)
-        .accessibilityLabel(store.sharing ? "Creating share link" : label)
+        .accessibilityLabel(creatingLink ? "Creating share link" : label)
     }
 }
 

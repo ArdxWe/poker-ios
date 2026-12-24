@@ -89,6 +89,8 @@ final class ClubStore: ObservableObject {
                 KeychainStore.writeClubCache(nil)
                 club = nil
                 status = .signedOut
+                sharing = false
+                shareEpoch += 1
                 return
             }
             loadPending(for: next.id)

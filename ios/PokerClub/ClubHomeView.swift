@@ -143,7 +143,7 @@ struct ClubHomeView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    QuietButton(label: "Remove", destructive: true) { pendingDelete = game }
+                    QuietButton(label: "Remove", destructive: true, disabled: store.sharing) { pendingDelete = game }
                     ShareButton(label: "Share \(title)", notice: $shareNotice) {
                         await store.shareGame(game.id)
                     }

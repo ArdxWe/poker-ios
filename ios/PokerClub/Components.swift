@@ -216,7 +216,9 @@ struct ShareButton: View {
                 let shared = await content()
                 defer { store.endShare(epoch) }
                 guard store.sessionMatches(seen), store.status == .ready else { return }
-                notice = await SharePresenter.present(shared)
+                notice = await SharePresenter.present(shared) {
+                    store.sessionMatches(seen) && store.status == .ready
+                }
             }
         } label: {
             Group {
@@ -237,27 +239,27 @@ struct ShareButton: View {
 
 enum SharePresenter {
     @MainActor
-    static func present(_ content: ShareContent?) async -> String {
+    static func present(_ content: ShareContent?, isCurrent: @escaping () -> Bool = { true }) async -> String {
+        guard isCurrent() else { return "" }
         guard let content else { return "Could not create a share link." }
-        guard let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })
-            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first,
-              let root = window.rootViewController else { return "Could not open the share sheet." }
         for _ in 0..<25 {
+            guard isCurrent() else { return "" }
+            guard let root = currentRoot() else { return "Could not open the share sheet." }
             if alertIsPresented(from: root) {
                 try? await Task.sleep(nanoseconds: 200_000_000)
                 continue
             }
             break
         }
+        guard isCurrent() else { return "" }
+        guard let root = currentRoot() else { return "Could not open the share sheet." }
         if alertIsPresented(from: root) {
             return "Close the open dialog, then share again."
         }
         var presenter = root
         while let presented = presenter.presentedViewController {
             if presented is UIActivityViewController { return "" }
+            if presented is UIAlertController { return "Close the open dialog, then share again." }
             presenter = presented
         }
         let item: String
@@ -281,6 +283,16 @@ enum SharePresenter {
         }
         presenter.present(controller, animated: true)
         return ""
+    }
+
+    @MainActor
+    private static func currentRoot() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+        let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+        return window?.rootViewController
     }
 
     @MainActor
